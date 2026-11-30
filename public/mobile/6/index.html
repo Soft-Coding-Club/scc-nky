@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#6e6e73">
 <title>눈 오는 날의 문장들</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   /* A grey winter page with snow falling. It opens straight on a random card;
      tap (or scroll) for short, warm lines about winter and love. */
@@ -21,7 +19,7 @@
   html, body { margin: 0; height: 100%; background: var(--bg); transition: background-color 4s ease; }
   body {
     color: var(--ink);
-    font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -60,7 +58,8 @@
   .poem { font-size: 20px; line-height: 1.85; }
   .orig {
     margin: 20px 0 0;
-    font: italic 15px/1.6 "EB Garamond", Georgia, serif;
+    font-size: 14px;
+    line-height: 1.6;
     color: var(--muted);
     white-space: pre-line;
   }
@@ -332,10 +331,6 @@
 
 오늘도 어제도 아니 잊고
 먼 훗날 그때에 ‘잊었노라’` },
-
-    { poem: true, by: "정지용, 「인동차」에서\n산속이라 달력도 없는데, 겨울 석 달이 온통 하얗다.", text:
-`산중에 책력도 없이
-삼동이 하이얗다.` },
 
     { by: "『크리스마스 캐럴』, 찰스 디킨스\n꼬마 팀의 말",
       orig: "“God bless Us, Every One!”", text:
