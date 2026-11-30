@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   /* A grey winter page with snow falling. It opens straight on a random card;
-     tap (or scroll) for short, warm lines about winter and love. */
+     tap for the next short, warm line about winter and love. One card at a time, no scrolling. */
   :root {
     --bg: #6e6e73;
     --ink: #fff;
@@ -29,20 +29,20 @@
     position: relative;
     z-index: 2;
     height: 100%;
-    overflow-y: auto;
-    scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
+    overflow: hidden;
+    cursor: pointer;
   }
   section {
     box-sizing: border-box;
-    min-height: 100svh;
+    height: 100%;
     padding: max(56px, env(safe-area-inset-top)) 32px max(72px, env(safe-area-inset-bottom));
-    display: flex;
+    display: none;
     flex-direction: column;
     justify-content: center;
-    scroll-snap-align: start;
     text-align: center;
+    overflow-y: auto;
   }
+  section.on { display: flex; }
   .inner { width: 100%; max-width: 26rem; margin: 0 auto; }
 
 
@@ -76,7 +76,6 @@
     color: #fff;
     pointer-events: none;
     animation: glow 2.6s ease-in-out infinite;
-    transition: opacity 500ms ease;
   }
   .hint.gone { opacity: 0 !important; animation: none; }
   @keyframes glow { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.95; } }
@@ -97,10 +96,6 @@
     cursor: pointer;
   }
 
-  /* each card rises in as it arrives */
-  section .inner { opacity: 0; transform: translateY(14px); transition: opacity 800ms ease, transform 800ms ease; }
-  .seen .inner { opacity: 1 !important; transform: none !important; }
-
   .count {
     position: fixed;
     z-index: 3;
@@ -110,12 +105,9 @@
     font-size: 12px;
     color: var(--muted);
     pointer-events: none;
-    transition: opacity 500ms ease;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    main { scroll-behavior: auto; }
-    section .inner { transition: none; transform: none; }
     .hint { animation: none; opacity: 0.7; }
   }
 </style>
@@ -494,27 +486,22 @@
   fetchWeather();
   addEventListener("resize", () => { size(); if (still) draw(); });
 
-  // ── fade each card in; the counter follows the card in view
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add("seen");
-      current = sections.indexOf(e.target);
-      count.textContent = current < total ? `${current + 1} / ${total}` : "";
-      if (current > 0) hint.classList.add("gone");
-      count.style.opacity = hint.classList.contains("gone") ? "" : "0";   // hint and counter share a spot
-    }
-  }, { root: main, threshold: 0.5 });
-  sections.forEach((s) => io.observe(s));
+  // ── one card at a time; a tap swaps it instantly
+  function show(i) {
+    sections[current].classList.remove("on");
+    current = Math.max(0, Math.min(i, sections.length - 1));
+    sections[current].classList.add("on");
+    count.textContent = current < total ? `${current + 1} / ${total}` : "";
+    count.style.visibility = hint.classList.contains("gone") ? "" : "hidden";   // hint and counter share a spot
+  }
+  show(0);
 
-  // ── tap anywhere → next line
   main.addEventListener("click", (ev) => {
     if (ev.target.closest("button, a")) return;
     hint.classList.add("gone");
-    count.style.opacity = "";
-    sections[Math.min(current + 1, sections.length - 1)].scrollIntoView();
+    show(current + 1);
   });
-  document.getElementById("again").addEventListener("click", () => sections[0].scrollIntoView());
+  document.getElementById("again").addEventListener("click", () => show(0));
 })();
 </script>
 </body>
