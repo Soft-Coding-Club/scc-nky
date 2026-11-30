@@ -1,5 +1,10 @@
 "use strict";
 
+// every mobile work loads this file, so it also brings in the shared zoom lock
+if (!document.querySelector('script[src="/mobile/nozoom.js"]')) {
+  document.head.appendChild(Object.assign(document.createElement("script"), { src: "/mobile/nozoom.js" }));
+}
+
 function showWorkIntro(title, startWork) {
   const dialog = document.createElement("dialog");
   dialog.className = "work-intro";

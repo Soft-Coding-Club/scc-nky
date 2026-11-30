@@ -7,7 +7,9 @@
 <link rel="stylesheet" href="/mobile/intro.css">
 <style>
   /* The bare nginx 404, rendered at Safari's 980px layout width and scaled.
-     Everything else in this work is the browser's own alert / confirm / prompt. */
+     The page never changes. The conversation is the browser's own
+     alert / confirm / prompt — until the very last question, when the 404
+     draws a box of its own and, for once, picks its own button labels. */
   html { color-scheme: light; background: #fff; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { margin: 0; background: #fff; touch-action: manipulation; }
   .nginx-clip { overflow: hidden; }
@@ -21,6 +23,55 @@
     color: #000;
   }
   .nginx h1 { font-size: 2em; margin: 0.67em 0; font-weight: bold; }
+
+  /* ── the one box the 404 draws itself: shaped like an iOS alert,
+        so the only thing that's different is the words on the buttons */
+  .voice {
+    box-sizing: border-box;
+    width: min(270px, calc(100% - 48px));
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: #f2f2f7eb;
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+    color: #000;
+    font-family: -apple-system, system-ui, "Apple SD Gothic Neo", sans-serif;
+    overflow: hidden;
+    animation: voice-in 0.25s ease-out both;
+  }
+  .voice::backdrop { background: #0006; animation: fade 0.25s ease-out both; }
+  .voice:focus { outline: none; }
+  .voice p {
+    margin: 0;
+    padding: 19px 16px 18px;
+    font-size: 13px;
+    line-height: 1.38;
+    text-align: center;
+    white-space: pre-wrap;
+    word-break: keep-all;
+  }
+  .voice .row { display: flex; border-top: 0.5px solid #3c3c4349; }
+  .voice button {
+    flex: 1;
+    min-height: 44px;
+    padding: 10px 8px;
+    border: 0;
+    background: transparent;
+    color: #007aff;
+    font: 17px/1.2 -apple-system, system-ui, "Apple SD Gothic Neo", sans-serif;
+    cursor: pointer;
+  }
+  .voice button + button { border-left: 0.5px solid #3c3c4349; font-weight: 600; }
+  .voice .row button:only-child { font-weight: 600; }
+  .voice button:active { background: #0000000f; }
+  .voice button:focus-visible { outline: 2px solid #007aff; outline-offset: -4px; }
+  @keyframes voice-in { from { opacity: 0; transform: scale(1.15); } }
+  @keyframes fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .voice, .voice::backdrop { animation: none; }
+  }
 </style>
 </head>
 <body class="work-intro-bar">
@@ -52,6 +103,8 @@
   fit();
   addEventListener("resize", fit);
 
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
   // ════════════════════════════════════════════
   // 1. Twee 3 → passages
   // ════════════════════════════════════════════
@@ -67,18 +120,22 @@
       const tags = (m[2] || "").split(/\s+/).filter(Boolean);
       if (name === "StoryData") { try { data = JSON.parse(body); } catch {} continue; }
       if (name === "StoryTitle" || tags.includes("note")) continue;
-      const links = {};
-      const text = body.replace(/\[\[([^\]]+?)->([^\]]+?)\]\]/g, (_, label, target) => {
-        links[label.trim()] = target.trim();
+      const links = [];
+      const lines = body.replace(/\[\[([^\]]+?)->([^\]]+?)\]\]/g, (_, label, target) => {
+        links.push({ label: label.trim(), target: target.trim() });
         return "";
-      }).trim();
-      passages[name] = { name, tags, text, links };
+      }).split("\n");
+      let wait = 0;
+      while (lines.length && /^\s*@wait\b/.test(lines[0])) {
+        wait += Number(lines.shift().replace(/\D+/g, "")) || 0;
+      }
+      passages[name] = { name, tags, wait, text: lines.join("\n").trim(), links };
     }
     return { passages, start: data.start || "시작" };
   }
 
   // ════════════════════════════════════════════
-  // 1b. The browser's own dialogs
+  // 2. The browser's own dialogs
   //    If the visitor ticks "이 페이지가 추가 대화상자를 만들지 않도록 차단",
   //    dialogs return instantly — that becomes an ending.
   // ════════════════════════════════════════════
@@ -97,44 +154,134 @@
     fit();
   }
 
+  // The one box the 404 draws itself: its own words on the buttons.
+  function voice(text, labels) {
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog");
+      d.className = "voice";
+      d.tabIndex = -1;
+      d.autofocus = true;               // focus the box, not a button
+      const p = document.createElement("p");
+      p.textContent = text;
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const label of labels) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();          // not a tap on the page
+          d.close();
+          d.remove();
+          resolve(label);
+        }, { once: true });
+        row.append(b);
+      }
+      d.append(p, row);
+      d.addEventListener("cancel", (e) => e.preventDefault());
+      document.body.append(d);
+      d.showModal();
+    });
+  }
+
   // ════════════════════════════════════════════
-  // 2. Player
+  // 3. Memory for this visit only — nothing is stored
+  // ════════════════════════════════════════════
+  const vars = { name: "", nick: "", street: "", see: "", ate: "", yes: 0, no: 0, visits: 0 };
+  const fallback = { name: "당신", nick: "404" };
+
+  function computed(k) {
+    if (k === "list") return [vars.street, vars.see, vars.ate].filter(Boolean).map((x) => `${x}.`).join("\n");
+    if (k === "greeting") {
+      const h = new Date().getHours();
+      return h >= 5 && h < 11 ? "좋은 아침이에요"
+        : h >= 11 && h < 17 ? "안녕하세요"
+        : h >= 17 && h < 21 ? "좋은 저녁이에요"
+        : "늦은 밤이네요";
+    }
+    if (k === "yearLeft") {
+      // Nov–Dec: counting down to the year's end.
+      // From Jan 1: counting up from the year's start.
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (now.getMonth() >= 10) {
+        const n = Math.round((new Date(now.getFullYear(), 11, 31) - today) / 86400000);
+        return n === 0 ? "올해가 오늘로 끝나요" : `올해가 ${n}일 남았어요`;
+      }
+      const n = Math.round((today - new Date(now.getFullYear(), 0, 1)) / 86400000) + 1;
+      return n === 1 ? "오늘 올해가 시작됐어요" : `올해가 시작된 지 ${n}일째예요`;
+    }
+    return undefined;
+  }
+  const value = (k) => {
+    const v = vars[k];
+    if (v !== undefined && v !== "") return v;
+    return fallback[k] ?? computed(k) ?? "";
+  };
+  const fill = (t) => t.replace(/\{(\w+)\}/g, (_, k) => value(k));
+
+  function test(label) {
+    if (label === "else") return true;
+    const m = label.match(/^(\w+)\s*(>=|<=|==|>|<)\s*(\w+)$/);
+    if (!m) return Boolean(value(label)) && !(label in fallback && !vars[label]);
+    const n = (x) => (/^\d+$/.test(x) ? Number(x) : Number(vars[x]) || 0);
+    const a = n(m[1]), b = n(m[3]);
+    return { ">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b, "==": a === b }[m[2]];
+  }
+
+  // ════════════════════════════════════════════
+  // 4. Player
   // ════════════════════════════════════════════
   async function play(story) {
-    // nothing is stored: the conversation lives only as long as this visit
-    const vars = { street: "", message: "" };
-    const fill = (t) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+    vars.visits += 1;
+    vars.yes = 0;
+    vars.no = 0;
+    const link = (p, label) => p.links.find((l) => l.label === label)?.target;
 
     let p = story.passages[story.start];
     let steps = 0;
-    while (p && steps++ < 200) {
-      const L = p.links;
-      const first = Object.values(L)[0];
-      const text = fill(p.text);
-      document.title = p.name;
+    while (p && steps++ < 300) {
+      const tags = p.tags;
       let next;
 
-      if (p.tags.includes("confirm")) {
-        next = ask(confirm, text) ? L["확인"] : L["취소"];
-      } else if (p.tags.includes("prompt")) {
-        const raw = ask(prompt, text, "");
-        const answer = raw == null ? null : raw.replace(/\s+/g, " ").trim().slice(0, 80);
-        if (answer == null) next = L["취소"] ?? L["빈칸"];
-        else if (!answer) next = L["빈칸"] ?? L["취소"];
-        else {
-          next = L["입력"];
-          if (p.tags.includes("save-street")) vars.street = answer;
-          if (p.tags.includes("save-message")) vars.message = answer;
-        }
-      } else {
-        ask(alert, text);
-        next = p.tags.includes("end") ? null : (L["확인"] ?? first);
+      if (tags.includes("if")) {
+        next = p.links.find((l) => test(l.label))?.target;
+        p = next ? story.passages[next] : null;
+        continue;
       }
 
-      if (blocked()) { endBlocked(); return; }
+      if (p.wait) await sleep(p.wait);
+      const text = fill(p.text);
+
+      if (tags.includes("custom")) {
+        const chosen = await voice(text, p.links.map((l) => l.label));
+        if (tags.includes("end")) break;
+        next = link(p, chosen);
+      } else {
+        if (tags.includes("confirm")) {
+          const ok = ask(confirm, text);
+          ok ? vars.yes++ : vars.no++;
+          next = link(p, ok ? "확인" : "취소");
+        } else if (tags.includes("prompt")) {
+          const raw = ask(prompt, text, "");
+          const answer = raw == null ? null : raw.replace(/\s+/g, " ").trim().slice(0, 80);
+          if (answer == null) next = link(p, "취소") ?? link(p, "빈칸");
+          else if (!answer) next = link(p, "빈칸") ?? link(p, "취소");
+          else {
+            next = link(p, "입력");
+            const save = tags.find((t) => t.startsWith("save-"));
+            if (save) vars[save.slice(5)] = answer;
+          }
+        } else {
+          ask(alert, text);
+          next = tags.includes("end") ? null : (link(p, "확인") ?? p.links[0]?.target);
+        }
+        if (blocked()) { endBlocked(); return; }
+      }
+
       p = next ? story.passages[next] : null;
+      await sleep(140);                 // a breath between lines
     }
-    document.title = "404 Not Found";
   }
 
   let story = null;
@@ -147,7 +294,7 @@
     if (playing || blocked()) return;
     playing = true;
     await storyReady;
-    await new Promise((r) => setTimeout(r, 350));   // let the intro sheet close first
+    await sleep(350);                   // let the intro sheet close first
     try { await play(story); } finally { playing = false; }
   }
 

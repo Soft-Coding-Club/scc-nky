@@ -102,7 +102,7 @@ const copy = {
         href: "/mobile/5",
         number: "13",
         title: "404:confirm",
-        description: "A one-to-one branching conversation told only through the browser's own alert, confirm and prompt dialogs. Nothing is saved.",
+        description: "A 404 that has never been outside asks you to be its window for a while, through the browser's own alert, confirm and prompt. Only at the very end does the box get to choose its own words. Nothing is saved.",
         kind: "Mobile experience",
       },
       {
@@ -209,7 +209,7 @@ const copy = {
         href: "/mobile/5",
         number: "13",
         title: "404:confirm",
-        description: "브라우저 기본 대화상자(alert, confirm, prompt)로만 이어지는 1:1 갈림길 대화. 아무것도 저장하지 않습니다.",
+        description: "밖에 나가본 적 없는 404가 잠깐 창문이 되어달라고 부탁합니다. 브라우저 기본 대화상자(alert, confirm, prompt)로만 이어지다가, 마지막에 한 번 그 창이 자기 말을 고릅니다. 아무것도 저장하지 않습니다.",
         kind: "Mobile experience",
       },
       {
