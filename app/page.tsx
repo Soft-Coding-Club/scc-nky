@@ -105,6 +105,13 @@ const copy = {
         description: "A one-to-one branching conversation told only through the browser's own alert, confirm and prompt dialogs. Nothing is saved.",
         kind: "Mobile experience",
       },
+      {
+        href: "/mobile/6",
+        number: "14",
+        title: "404:love",
+        description: "Snow falls on a grey screen. Tap through short, warm lines about winter and love, from public-domain poems and the artist's own notes, in a new order every visit.",
+        kind: "Mobile experience",
+      },
     ],
   },
   ko: {
@@ -203,6 +210,13 @@ const copy = {
         number: "13",
         title: "404:confirm",
         description: "브라우저 기본 대화상자(alert, confirm, prompt)로만 이어지는 1:1 갈림길 대화. 아무것도 저장하지 않습니다.",
+        kind: "Mobile experience",
+      },
+      {
+        href: "/mobile/6",
+        number: "14",
+        title: "404:love",
+        description: "눈 내리는 회색 화면. 툭 누를 때마다 겨울과 사랑에 관한 시, 소설 속 문장, 작가의 메모가 한 장씩 나옵니다. 열 때마다 순서가 달라집니다.",
         kind: "Mobile experience",
       },
     ],
