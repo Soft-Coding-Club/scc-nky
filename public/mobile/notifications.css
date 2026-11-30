@@ -1,0 +1,269 @@
+:root {
+  color-scheme: light;
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --font: system-ui, -apple-system, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-solid: #f4f4f6;
+  --label: #000;
+  --secondary: rgba(60, 60, 67, 0.6);
+  --platter-shadow:
+    /* iOS 27 Liquid Glass rim (Apple UI kit: Materials / Notifications) */
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    1.25px 0 0 -0.75px #dbdbdb,
+    -1.25px 0 0 -0.75px #dbdbdb,
+    0 0 0 0.5px rgba(0, 0, 0, 0.10),
+    0 8px 24px rgba(0, 0, 0, 0.10);
+  --spring: cubic-bezier(0.2, 0.95, 0.3, 1.04);
+  --spring-soft: cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass: rgba(28, 28, 30, 0.55);
+    --glass-solid: #2c2c2e;
+    --label: #fff;
+    --secondary: rgba(235, 235, 245, 0.6);
+    --platter-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      1.25px 0 0 -0.75px #5a5a5a,
+      -1.25px 0 0 -0.75px #5a5a5a,
+      0 0 0 0.5px rgba(255, 255, 255, 0.10),
+      0 8px 24px rgba(0, 0, 0, 0.30);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  background: #fff;
+  touch-action: manipulation;
+}
+
+.error-screen {
+  overflow: hidden;
+}
+
+.error-page {
+  display: flow-root;
+  min-width: 980px;
+  padding: 0 8px 8px;
+  transform-origin: 0 0;
+  color: #000;
+  font: 16px Times, "Times New Roman", serif;
+  text-align: center;
+}
+
+.error-page h1 {
+  margin: 0.67em 0;
+  font-size: 2em;
+  font-weight: bold;
+}
+
+.error-page p {
+  margin: 0;
+}
+
+.notification-stack {
+  position: fixed;
+  z-index: 1;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  inset-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
+  max-width: 410px;
+  margin-inline: auto;
+  transform: translateY(var(--drag-offset, 0px));
+}
+
+.notification-stack::before,
+.notification-stack::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: var(--platter-shadow);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transition: transform 560ms var(--spring-soft), opacity 260ms ease;
+  content: "";
+  pointer-events: none;
+}
+
+.notification-stack:is([data-depth="1"], [data-depth="2"])::before {
+  opacity: 1;
+  transform: translateY(9px) scale(0.95);
+}
+
+.notification-stack[data-depth="2"]::after {
+  z-index: -2;
+  opacity: 1;
+  transform: translateY(18px) scale(0.9);
+}
+
+.notification {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(6px) saturate(1.8);
+  backdrop-filter: blur(6px) saturate(1.8);
+  box-shadow: var(--platter-shadow);
+  color: var(--label);
+  font-family: var(--font);
+  text-align: start;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  animation: arrive 560ms var(--spring) both;
+}
+
+.notification[data-speaker="claude"],
+.notification[data-speaker="chatgpt"],
+.notification[data-speaker="gemini"] {
+  --profile-background: #fff;
+}
+
+.notification[data-speaker="grok"] {
+  --profile-background: #0b0a0c;
+}
+
+.notification:focus-visible {
+  outline: none;
+  box-shadow: var(--platter-shadow), 0 0 0 3px rgba(0, 122, 255, 0.55);
+}
+
+.notification-icon {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  pointer-events: none;
+}
+
+.profile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--profile-background);
+  object-fit: contain;
+}
+
+.app-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 4.4px;
+  box-shadow: 0 0 0 1.5px var(--glass-solid);
+}
+
+.kakao-badge {
+  background: #fae100;
+}
+
+.profile-initial {
+  display: grid;
+  place-items: center;
+  background: #e7e0ee;
+  color: #433654;
+  font: 650 15px/1 var(--font);
+  text-transform: uppercase;
+}
+
+.notification[data-speaker="joonkyu"] .profile-initial {
+  background: #dce7e1;
+  color: #2c4c40;
+}
+
+.notification-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.notification-speaker {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 590 15px/17px var(--font);
+  letter-spacing: -0.23px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.notification-time {
+  flex: none;
+  color: var(--secondary);
+  font: 400 15px/17px var(--font);
+  letter-spacing: -0.23px;
+}
+
+.notification-message {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  font: 400 15px/18px var(--font);
+  letter-spacing: -0.23px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.notification-stack[data-leaving="true"] {
+  animation: leave 230ms ease-in both;
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(calc(-100% - 24px)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leave {
+  from { opacity: 1; transform: translateY(var(--drag-offset, 0px)); }
+  to { opacity: 0; transform: translateY(calc(-100% - 24px)); }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification,
+  .notification-stack[data-leaving="true"] {
+    animation: none;
+  }
+
+  .notification-stack::before,
+  .notification-stack::after {
+    transition: none;
+  }
+}

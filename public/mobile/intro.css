@@ -1,0 +1,77 @@
+.work-intro {
+  box-sizing: border-box;
+  width: min(320px, calc(100% - 36px));
+  margin: auto;
+  padding: 20px 22px 12px;
+  border: 1px solid #d9d6dc;
+  border-radius: 18px;
+  background: #faf9fcf5;
+  color: #211f25;
+  font: 1rem/1.4 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 14px 42px #1b15212b;
+}
+
+.work-intro::backdrop {
+  background: #1b152132;
+}
+
+.work-intro h2 {
+  margin: 0 0 3px;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.work-intro p {
+  margin: 0 0 14px;
+  color: #55505b;
+  font-size: 0.9375rem;
+}
+
+.work-intro button {
+  display: block;
+  min-width: 84px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 0 12px;
+  border: 1px solid #d9d6dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #211f25;
+  font: 600 0.9375rem/1.2 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+
+.work-intro button:focus-visible {
+  outline: 2px solid #62567b;
+  outline-offset: 2px;
+}
+
+.work-intro-bar .work-intro {
+  overflow: hidden;
+  padding: 20px 0 0;
+  border-radius: 0;
+}
+
+.work-intro-bar .work-intro h2 {
+  margin: 0 22px 3px;
+}
+
+.work-intro-bar .work-intro p {
+  margin: 0 22px 20px;
+}
+
+.work-intro-bar .work-intro button {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+}
+
+.work-intro-bar .work-intro button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}

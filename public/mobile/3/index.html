@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>404 Not Found</title>
+<link rel="stylesheet" href="/mobile/intro.css">
+<style>
+  html { color-scheme: light; background: #fff; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; height: 100%; }
+  body { margin: 0; height: 100%; overflow: hidden; background: #fff; touch-action: manipulation; }
+
+  /* ─────────────────────────────────────────────
+     1) The 404 page — Safari's 980px layout, scaled.
+        When the keyboard rises it zooms in on the
+        caret like Safari does on a focused field.
+     ───────────────────────────────────────────── */
+  .nginx-clip { position: fixed; inset: 0; overflow: hidden; }
+  .nginx {
+    position: relative;
+    display: flow-root;
+    width: 980px;
+    padding: 0 8px 8px;
+    box-sizing: border-box;
+    transform-origin: 0 0;
+    font: 16px Times, "Times New Roman", serif;
+    color: #000;
+    transition: transform 420ms cubic-bezier(0.25, 0.1, 0.25, 1);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .nginx h1 { font-size: 2em; margin: 0.67em 0; font-weight: bold; overflow-wrap: anywhere; }
+  .caret {
+    display: inline-block;
+    width: 3px;
+    height: 1.05em;
+    margin-left: 1px;
+    vertical-align: -0.14em;
+    border-radius: 2px;
+    background: #007aff;
+    opacity: 0;
+  }
+  .focused .caret { opacity: 1; animation: blink 1s steps(1) infinite; }
+  .focused.typing .caret { animation: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .flash { animation: flash 260ms ease; }
+  @keyframes flash { from { opacity: 0; } }
+
+  /* ─────────────────────────────────────────────
+     2) iOS 27 Korean keyboard (두벌식)
+        Values from Apple's iOS & iPadOS 27 UI kit (Keyboards page):
+        402pt wide, 27pt top corners, keys 43pt / radius 8.5,
+        every key the same glass-white, QuickType 18pt.
+     ───────────────────────────────────────────── */
+  :root {
+    --kb-font: -apple-system, system-ui, "SF Compact", "SF Pro Text", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --kb-bg: rgba(165, 169, 174, 0.78);   /* renders #babdc1 over white, as in the kit */
+    --key: #f1f1f3;
+    --key-down: #c4c7cc;
+    --key-ink: #000;
+    --sugg-ink: #1a1a1a;
+    --divider: rgba(0, 0, 0, 0.07);
+    --tap: rgba(0, 0, 0, 0.08);
+    --pop-stroke: rgba(0, 0, 0, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --kb-bg: rgba(38, 38, 40, 0.8);
+      --key: #5c5c60;
+      --key-down: #3a3a3d;
+      --key-ink: #fff;
+      --sugg-ink: #f2f2f2;
+      --divider: rgba(255, 255, 255, 0.1);
+      --tap: rgba(255, 255, 255, 0.12);
+      --pop-stroke: rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  .kb {
+    --kw: 33.5px;          /* letter key width, set from JS */
+    --kh: 43px;
+    --gap: 6px;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 5;
+    padding: 10px 0 env(safe-area-inset-bottom, 0px);
+    border-radius: 27px 27px 0 0;
+    background: var(--kb-bg);
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.05);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    font-family: var(--kb-font);
+    color: var(--key-ink);
+    transform: translateY(100%);
+    transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kb.up { transform: none; }
+  .kb-inner { position: relative; max-width: 500px; margin: 0 auto; }
+
+  .pred { display: flex; align-items: center; gap: 6px; height: 25px; margin-bottom: 14px; padding: 0 8.5px; }
+  .pred i { flex: none; width: 1px; height: 25px; margin: 0 2px; border-radius: 1px; background: var(--divider); }
+  .slot {
+    flex: 1 1 0; min-width: 0;
+    height: 25px;
+    display: grid; place-items: center;
+    border-radius: 4.6px;
+    color: var(--sugg-ink);
+    font-size: 18px;
+    line-height: 22px;
+    letter-spacing: -0.43px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: background-color 90ms;
+  }
+  .slot span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .slot.hit { background: var(--tap); }
+
+  .rows { padding: 0 6.67px; }
+  .row { display: flex; justify-content: center; gap: var(--gap); height: var(--kh); margin-bottom: 11px; }
+  .row.r3 { justify-content: space-between; }
+  .row.r3 .mid { display: flex; gap: var(--gap); }
+  .row.r4 { margin-bottom: 0; }
+
+  .key {
+    position: relative;
+    flex: none;
+    width: var(--kw);
+    height: var(--kh);
+    display: grid; place-items: center;
+    border-radius: 8.5px;
+    background: var(--key);
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .key.fn { font-size: 18px; }
+  .key.shift, .key.del { width: 45px; }
+  .key.num { width: 92.67px; }
+  .key.space { flex: 1 1 auto; width: auto; }
+  .key.ret { width: 93px; }
+  .key svg { width: 24px; height: 24px; display: block; }
+  .key.letter.down span { visibility: hidden; }
+  .key.fn.down, .key.space.down { background: var(--key-down); }
+  .key.shift .fill { display: none; }
+  .key.shift.on .fill { display: block; }
+  .key.shift.on .line { display: none; }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; padding: 23px 32px 26px; }
+  .foot svg { width: 26.8px; height: 26.8px; display: block; }
+
+  .pop { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .pop path { fill: var(--key); stroke: var(--pop-stroke); stroke-width: 0.5; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28)); }
+  .pop text { fill: var(--key-ink); font: 300 34px var(--kb-font); text-anchor: middle; dominant-baseline: central; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+</style>
+</head>
+<body class="work-intro-bar">
+
+<div class="nginx-clip" id="clip">
+  <div class="nginx" id="nginx">
+<center><h1><span id="txt">404 Not Found</span><span class="caret" id="caret"></span></h1></center>
+<hr><center>nginx</center>
+  </div>
+</div>
+
+<div class="kb" id="kb" aria-hidden="true">
+  <div class="kb-inner" id="kb-inner">
+    <div class="pred" id="pred">
+      <div class="slot"><span></span></div><i></i>
+      <div class="slot"><span></span></div><i></i>
+      <div class="slot"><span></span></div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div class="foot">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.4"/><path d="M7.8 14a4.9 4.9 0 0 0 8.4 0"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="8.6" y="2.6" width="6.8" height="12.4" rx="3.4"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0M12 18v3.4"/></svg>
+    </div>
+    <svg class="pop" id="pop" style="display:none"><path id="pop-path"/><text id="pop-text"></text></svg>
+  </div>
+</div>
+
+<p class="sr-only" id="sr" aria-live="polite"></p>
+
+<script src="/mobile/intro.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ════════════════════════════════════════════
+  // 0. Hangul — 두벌식 automaton (behaves like the real IME:
+  //    "간" + ㅏ → "가나", "값" + ㅣ → "갑시")
+  // ════════════════════════════════════════════
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  const JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+  const JONG = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+  const VCOMP = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+  const CCOMP = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+  const VSPLIT = Object.fromEntries(Object.entries(VCOMP).map(([k, v]) => [v, k]));
+  const CSPLIT = Object.fromEntries(Object.entries(CCOMP).map(([k, v]) => [v, k]));
+  const isVowel = (j) => JUNG.includes(j);
+
+  const ime = {
+    text: "", cho: "", jung: "", jong: "", hist: [],
+    composed() {
+      if (this.cho && this.jung) {
+        return String.fromCharCode(0xac00 + (CHO.indexOf(this.cho) * 21 + JUNG.indexOf(this.jung)) * 28 + JONG.indexOf(this.jong));
+      }
+      return this.cho || this.jung || "";
+    },
+    full() { return this.text + this.composed(); },
+    snap() { return { cho: this.cho, jung: this.jung, jong: this.jong }; },
+    commit() { this.text += this.composed(); this.cho = this.jung = this.jong = ""; this.hist = []; },
+    fresh(cho, jung) { this.commit(); this.hist = [this.snap()]; this.cho = cho; this.jung = jung; },
+    input(j) {
+      const { cho, jung, jong } = this;
+      if (!isVowel(j)) {
+        if (cho && jung && !jong && JONG.includes(j)) { this.hist.push(this.snap()); this.jong = j; return; }
+        if (jong && CCOMP[jong + j]) { this.hist.push(this.snap()); this.jong = CCOMP[jong + j]; return; }
+        this.fresh(j, "");
+        return;
+      }
+      if (cho && !jung) { this.hist.push(this.snap()); this.jung = j; return; }
+      if (jung && !jong && VCOMP[jung + j]) { this.hist.push(this.snap()); this.jung = VCOMP[jung + j]; return; }
+      if (jong) {
+        // final consonant jumps to the next syllable
+        let keep = "", move = jong;
+        if (CSPLIT[jong]) { keep = CSPLIT[jong][0]; move = CSPLIT[jong][1]; }
+        this.jong = keep;
+        this.fresh(move, "");
+        this.hist.push(this.snap());
+        this.jung = j;
+        return;
+      }
+      this.fresh("", j);
+    },
+    space(ch = " ") { this.commit(); this.text += ch; },
+    back() {
+      if (this.cho || this.jung) {
+        const prev = this.hist.pop();
+        if (prev) Object.assign(this, prev); else this.cho = this.jung = this.jong = "";
+        if (!this.cho && !this.jung) this.hist = [];
+        return;
+      }
+      this.text = Array.from(this.text).slice(0, -1).join("");
+    },
+    reset(t) { this.text = t; this.cho = this.jung = this.jong = ""; this.hist = []; },
+  };
+
+  // String → key presses (jamo, with shifted doubles)
+  function keysFor(str) {
+    const out = [];
+    for (const ch of str) {
+      const c = ch.charCodeAt(0) - 0xac00;
+      if (c < 0 || c > 11171) { out.push(ch === " " ? "space" : ch); continue; }
+      out.push(CHO[Math.floor(c / 588)]);
+      const v = JUNG[Math.floor((c % 588) / 28)];
+      out.push(...(VSPLIT[v] || v));
+      const f = JONG[c % 28];
+      if (f) out.push(...(CSPLIT[f] || f));
+    }
+    return out;
+  }
+
+  // ════════════════════════════════════════════
+  // 1. Keyboard DOM
+  // ════════════════════════════════════════════
+  const R1 = ["ㅂ", "ㅈ", "ㄷ", "ㄱ", "ㅅ", "ㅛ", "ㅕ", "ㅑ", "ㅐ", "ㅔ"];
+  const R2 = ["ㅁ", "ㄴ", "ㅇ", "ㄹ", "ㅎ", "ㅗ", "ㅓ", "ㅏ", "ㅣ"];
+  const R3 = ["ㅋ", "ㅌ", "ㅊ", "ㅍ", "ㅠ", "ㅜ", "ㅡ"];
+  const SHIFTED = { "ㅂ": "ㅃ", "ㅈ": "ㅉ", "ㄷ": "ㄸ", "ㄱ": "ㄲ", "ㅅ": "ㅆ", "ㅐ": "ㅒ", "ㅔ": "ㅖ" };
+  const BASE = Object.fromEntries(Object.entries(SHIFTED).map(([k, v]) => [v, k]));
+
+  const ICON = {
+    shift: '<svg viewBox="0 0 24 24"><path class="line" d="M12 3.6 3.4 12.4h4.7v7.4h7.8v-7.4h4.7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path class="fill" d="M12 3.6 3.4 12.4h4.7v7.4h7.8v-7.4h4.7Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8.2 5.4h11.2a1.8 1.8 0 0 1 1.8 1.8v9.6a1.8 1.8 0 0 1-1.8 1.8H8.2L2.6 12Z"/><path d="m11.2 9.2 5.6 5.6m0-5.6-5.6 5.6"/></svg>',
+    ret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 5.5v6.2a2.3 2.3 0 0 1-2.3 2.3H5.2"/><path d="m9.2 10-4 4 4 4"/></svg>',
+    emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M7.8 14.2a4.9 4.9 0 0 0 8.4 0"/><circle cx="9" cy="9.6" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="0.9" fill="currentColor" stroke="none"/></svg>',
+  };
+
+  const keyEl = {};
+  const rows = $("rows");
+  function mk(cls, name, html) {
+    const el = document.createElement("div");
+    el.className = "key " + cls;
+    el.dataset.k = name;
+    el.innerHTML = html;
+    keyEl[name] = el;
+    return el;
+  }
+  function row(cls, items) {
+    const r = document.createElement("div");
+    r.className = "row " + cls;
+    items.forEach((i) => r.append(i));
+    rows.append(r);
+    return r;
+  }
+  row("r1", R1.map((j) => mk("letter", j, `<span>${j}</span>`)));
+  row("r2", R2.map((j) => mk("letter", j, `<span>${j}</span>`)));
+  const mid = document.createElement("div");
+  mid.className = "mid";
+  R3.forEach((j) => mid.append(mk("letter", j, `<span>${j}</span>`)));
+  row("r3", [mk("fn shift", "shift", ICON.shift), mid, mk("fn del", "del", ICON.del)]);
+  row("r4", [mk("fn num", "num", "123"), mk("space", "space", ""), mk("fn ret", "ret", ICON.ret)]);
+
+  const kb = $("kb");
+  const inner = $("kb-inner");
+  function layoutKb() {
+    const w = inner.clientWidth || Math.min(innerWidth, 500);
+    const kw = (w - 13.34 - 9 * 6) / 10;
+    kb.style.setProperty("--kw", `${kw}px`);
+  }
+  layoutKb();
+
+  let shiftOn = false;
+  function setShift(on) {
+    shiftOn = on;
+    keyEl.shift.classList.toggle("on", on);
+    for (const b in SHIFTED) keyEl[b].firstChild.textContent = on ? SHIFTED[b] : b;
+  }
+
+  // ── key-press balloon
+  const pop = $("pop"), popPath = $("pop-path"), popText = $("pop-text");
+  function showPop(el, label) {
+    const k = inner.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const x = r.left - k.left, y = r.top - k.top, w = r.width, h = r.height;
+    const W = k.width;
+    pop.setAttribute("viewBox", `0 0 ${W} ${k.height}`);
+    const e = Math.max(9, w * 0.32);
+    const hl = Math.max(2, x - e), hr = Math.min(W - 2, x + w + e);
+    const top = y - h * 1.38, hb = y - 8, nk = y + 8, R = 12, r5 = 8.5;
+    popPath.setAttribute("d", [
+      `M${x + r5},${y + h}`, `Q${x},${y + h} ${x},${y + h - r5}`, `L${x},${nk}`,
+      `C${x},${nk - 9} ${hl},${hb + 9} ${hl},${hb}`, `L${hl},${top + R}`, `Q${hl},${top} ${hl + R},${top}`,
+      `L${hr - R},${top}`, `Q${hr},${top} ${hr},${top + R}`, `L${hr},${hb}`,
+      `C${hr},${hb + 9} ${x + w},${nk - 9} ${x + w},${nk}`, `L${x + w},${y + h - r5}`,
+      `Q${x + w},${y + h} ${x + w - r5},${y + h}`, "Z",
+    ].join(" "));
+    popText.setAttribute("x", (hl + hr) / 2);
+    popText.setAttribute("y", top + (hb - top) / 2 + 1);
+    popText.textContent = label;
+    pop.style.display = "";
+  }
+  const hidePop = () => { pop.style.display = "none"; };
+
+  // ── prediction bar
+  const slots = [...document.querySelectorAll(".slot")];
+  function setBar(list) {
+    slots.forEach((s, i) => { s.firstChild.textContent = list[i] ?? ""; });
+  }
+
+  // ════════════════════════════════════════════
+  // 2. Key click sounds (synthesized "tock")
+  // ════════════════════════════════════════════
+  let ctx = null;
+  // Real recordings, if present: /mobile/3/sounds/{letter,del,fn}.wav
+  // (letter = key_press_click, del = key_press_delete, fn = key_press_modifier).
+  // Missing files fall back to the synthesized tock below.
+  const SAMPLES = {};
+  function loadSamples() {
+    for (const name of ["letter", "del", "fn"]) {
+      fetch(`/mobile/3/sounds/${name}.wav`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then((buf) => new Promise((res, rej) => ctx.decodeAudioData(buf, res, rej)))
+        .then((decoded) => { SAMPLES[name] = decoded; })
+        .catch(() => {});
+    }
+  }
+  function initAudio() {
+    try {
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); loadSamples(); }
+      ctx.resume?.();
+    } catch { ctx = null; }
+  }
+  let noise = null;
+  function click(kind = "letter") {
+    if (!ctx || ctx.state === "closed") return;
+    const sample = SAMPLES[kind] || SAMPLES.letter;
+    if (sample) {
+      const s = ctx.createBufferSource();
+      s.buffer = sample;
+      s.connect(ctx.destination);
+      s.start();
+      return;
+    }
+    if (!noise) {
+      noise = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
+    }
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = { letter: 3300, del: 2300, fn: 2700 }[kind];
+    bp.Q.value = 1.1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.9, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    const body = ctx.createOscillator();
+    body.frequency.setValueAtTime(kind === "del" ? 520 : 760, t);
+    body.frequency.exponentialRampToValueAtTime(220, t + 0.03);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.18, t);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    body.connect(bg).connect(ctx.destination);
+    src.start(t); body.start(t); body.stop(t + 0.05);
+  }
+
+  // ════════════════════════════════════════════
+  // 3. Page: render text, Safari-style focus zoom
+  // ════════════════════════════════════════════
+  const nginx = $("nginx"), txt = $("txt"), caret = $("caret"), h1 = txt.parentElement;
+  let zoomed = false;
+
+  function base() { return Math.min(1, document.documentElement.clientWidth / 980); }
+  function view() {
+    const vw = document.documentElement.clientWidth;
+    const s0 = base();
+    if (!zoomed) { nginx.style.transform = `scale(${s0})`; return; }
+    const s = Math.max(s0, Math.min(0.84, vw / 470));
+    const availH = innerHeight - kb.offsetHeight;
+    const visW = vw / s, visH = availH / s;
+    let x = 0, y = 0;
+    for (let el = caret; el && el !== nginx; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+    const L = Math.max(0, Math.min(980 - visW, x - visW * 0.62));
+    const T = Math.max(0, y - visH * 0.34);
+    nginx.style.transform = `translate(${-L * s}px, ${-T * s}px) scale(${s})`;
+  }
+  function render() {
+    txt.textContent = ime.full();
+    view();
+  }
+  addEventListener("resize", () => { layoutKb(); view(); });
+  render();
+
+  function currentWord() {
+    const t = ime.full();
+    const i = t.lastIndexOf(" ");
+    return t.slice(i + 1);
+  }
+
+  // ════════════════════════════════════════════
+  // 4. Machine hands
+  // ════════════════════════════════════════════
+  async function tap(name, hold = rand(32, 58)) {
+    const el = keyEl[name];
+    el.classList.add("down");
+    if (el.classList.contains("letter")) showPop(el, el.firstChild.textContent);
+    click(name === "del" ? "del" : el.classList.contains("letter") ? "letter" : "fn");
+    await sleep(hold);
+    el.classList.remove("down");
+    hidePop();
+  }
+
+  let speed = 1;
+  let barExtra = ["", ""];
+  function liveBar() {
+    const w = currentWord();
+    setBar(w ? [`“${w}”`, ...barExtra] : ["저는", "네", "지금"]);
+  }
+
+  async function typeKey(k) {
+    if (k === "space") {
+      await tap("space");
+      ime.space();
+    } else if (BASE[k]) {
+      await tap("shift", rand(30, 50));
+      setShift(true);
+      await sleep(rand(40, 80) * speed);
+      await tap(BASE[k]);
+      ime.input(k);
+      setShift(false);
+    } else if (keyEl[k]) {
+      await tap(k);
+      ime.input(k);
+    } else {
+      ime.space(k);
+    }
+    render();
+    liveBar();
+  }
+
+  async function type(str, bar) {
+    barExtra = bar || ["", ""];
+    h1.classList.add("typing");
+    for (const k of keysFor(str)) {
+      await typeKey(k);
+      await sleep((k === "space" ? rand(80, 170) : rand(35, 105)) * speed);
+    }
+    h1.classList.remove("typing");
+  }
+
+  async function backspace(n) {
+    const el = keyEl.del;
+    el.classList.add("down");
+    h1.classList.add("typing");
+    for (let i = 0; i < n; i++) {
+      click("del");
+      ime.back();
+      render();
+      liveBar();
+      await sleep(i === 0 ? 380 : Math.max(55, 95 - i * 6));
+    }
+    el.classList.remove("down");
+    h1.classList.remove("typing");
+  }
+
+  // Hold delete: letters first, then whole words, like iOS
+  async function clearTo(prefix) {
+    const el = keyEl.del;
+    el.classList.add("down");
+    h1.classList.add("typing");
+    for (let i = 0; ime.full().length > prefix.length; i++) {
+      click("del");
+      if (i < 9) {
+        ime.back();
+      } else {
+        ime.commit();
+        const cut = ime.text.replace(/\S*\s*$/u, "");
+        ime.reset(cut.length < prefix.length ? prefix : cut);
+      }
+      render();
+      liveBar();
+      await sleep(i === 0 ? 420 : i < 9 ? Math.max(55, 95 - i * 6) : 110);
+    }
+    el.classList.remove("down");
+    h1.classList.remove("typing");
+  }
+
+  async function pick(i, list) {
+    if (list) setBar(list);
+    const words = slots.map((s) => s.firstChild.textContent);
+    slots[i].classList.add("hit");
+    click("fn");
+    await sleep(120);
+    slots[i].classList.remove("hit");
+    ime.commit();
+    const t = ime.text;
+    ime.text = t.slice(0, t.lastIndexOf(" ") + 1) + words[i].replace(/[“”]/g, "") + " ";
+    render();
+  }
+
+  // ════════════════════════════════════════════
+  // 5. The visitor's hands (ignored)
+  // ════════════════════════════════════════════
+  let userTaps = [];
+  let wantsToHelp = false;
+  let helped = false;
+  kb.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    initAudio();
+    const slot = ev.target.closest(".slot");
+    if (slot) {
+      slot.classList.add("hit");
+      setTimeout(() => slot.classList.remove("hit"), 110);
+    }
+    const el = ev.target.closest(".key");
+    if (el && !el.classList.contains("down")) {
+      el.classList.add("down");
+      if (el.classList.contains("letter")) showPop(el, el.firstChild.textContent);
+      click(el.dataset.k === "del" ? "del" : el.classList.contains("letter") ? "letter" : "fn");
+      const up = () => { el.classList.remove("down"); hidePop(); };
+      addEventListener("pointerup", up, { once: true });
+      addEventListener("pointercancel", up, { once: true });
+    }
+    const now = performance.now();
+    userTaps = userTaps.filter((t) => now - t < 3000).concat(now);
+    if (userTaps.length >= 4 && !helped) wantsToHelp = true;
+  });
+
+  // ════════════════════════════════════════════
+  // 6. Script
+  // ════════════════════════════════════════════
+  const CHAIN = [
+    [["네", "확인", "저도"], 1],
+    [["했습니다", "후", "부탁드립니다"], 1],
+    [["바로", "다시", "연락"], 1],
+    [["연락드릴게요", "연락드리겠습니다", "말씀드리겠습니다"], 1],
+    [["네", "감사합니다", "좋은"], 1],
+    [["오늘도", "좋은", "수고하세요"], 1],
+    [["주말", "하루", "시간"], 1],
+    [["보내세요", "되세요", "되시길"], 1],
+    [["!", "😊", "^^"], 1],
+  ];
+
+  async function maybeHelp() {
+    if (!wantsToHelp) return;
+    wantsToHelp = false;
+    helped = true;
+    await sleep(500);
+    setBar(["괜찮아요", "제가 할게요", "쉬세요"]);
+    await sleep(900);
+    await pick(1);
+    await sleep(800);
+  }
+
+  async function step(fn) { await maybeHelp(); await fn(); }
+
+  async function cycle() {
+    helped = false;
+    userTaps = [];
+    speed = 1;
+    ime.reset("404 Not Found");
+    render();
+    await sleep(1600);
+
+    // focus: keyboard rises, Safari zooms to the caret
+    setBar(["", "", ""]);
+    kb.classList.add("up");
+    h1.classList.add("focused");
+    zoomed = true;
+    await sleep(60);
+    view();
+    await sleep(1500);
+
+    await step(() => backspace(9));                          // "404 "
+    await sleep(800);
+
+    const say = (s, bar) => step(() => type(s, bar));
+    const choose = async (list, i, wait = 650) => {
+      await maybeHelp();
+      setBar(list);
+      await sleep(wait);
+      await pick(i);
+    };
+
+    // ── this exhibition
+    await say("이번 전시는 ", ["이번", "이번에"]);
+    await say("거리 위의 큐알", ["큐알", "큐알코드"]);
+    await choose(["“큐알”", "QR에서", "QR코드"], 1);
+    await say("시작", ["시작해요", "시작합니다"]);
+    await choose(["“시작”", "시작합니다", "시작해요"], 1);
+    await sleep(700);
+    await say("카메라로 비추면 ", ["카메라", "카메라로"]);
+    await say("작품은 당신의 ", ["당신", "당신의"]);
+    await say("휴대폰 브라우저 안에서 ", ["브라우저", "브라우저에서"]);
+    await say("열", ["열려요", "열립니다"]);
+    await choose(["“열”", "열립니다", "열려요"], 1);
+    await sleep(700);
+    await say("알림 키보드 ", ["키보드", "키보드를"]);
+    await choose(["그리고", "404", "같은"], 1);
+    await say("같은 익숙한 인터페이스를 ", ["인터페이스", "인터페이스를"]);
+    await say("조금씩 해체", ["해체해요", "해체합니다"]);
+    await choose(["“해체”", "해체합니다", "해체해요"], 1);
+    await sleep(900);
+    await say("지금 이 키보드도 ", ["키보드", "키보드가"]);
+    await say("그중 하나", ["하나예요", "하나입니다"]);
+    await choose(["“하나”", "하나예요", "하나입니다"], 1);
+    await sleep(1400);
+    await step(() => clearTo("404 "));
+    await sleep(900);
+
+    // ── Soft Coding Club
+    await say("이 전시를 만든 건 ", ["전시", "전시를"]);
+    await say("소프트 ", ["소프트웨어", "소프트하게"]);
+    await say("코딩 클", ["클래스", "클럽"]);
+    await choose(["“클”", "클럽이에요", "클래스"], 1);
+    await sleep(600);
+    await say("우리는 코드를 ", ["코드", "코드는"]);
+    await choose(["잘", "빠르게", "부드러운"], 2, 900);
+    await say("재료로 ", ["재료", "재료를"]);
+    await say("써", ["써요", "씁니다"]);
+    await choose(["“써”", "사용합니다", "써요"], 1);
+    await sleep(900);
+
+    await say("잘 작동하는 ", ["잘", "작동하는"]);
+    setBar(["코드", "서비스", "제품"]);
+    await sleep(700);
+    await say("것보다 ", ["것", "것보다"]);
+    await say("머릿속 아이디어를 ", ["아이디어", "아이디어가"]);
+    await say("빠르게 만져보는 ", ["만들어보는", "만져보는"]);
+    await say("쪽을 좋아", ["좋아요", "좋아해요"]);
+    await choose(["“좋아”", "좋아해요", "좋아합니다"], 1);
+    await sleep(900);
+
+    await say("매주 두 시간 동안 ", ["동안", "동안에"]);
+    await say("각자 하나의 프로토타입을 ", ["프로토타입", "프로토타입을"]);
+    await say("만들고 공유", ["공유해요", "공유합니다"]);
+    await choose(["“공유”", "공유합니다", "공유해요"], 1);
+    await say("완성보다 과정과 실험이 ", ["실험", "실험이"]);
+    await choose(["중요해요", "중요합니다", "좋아요"], 0);
+    await sleep(1800);
+
+    await say("그러니까 ", ["그러니까", "그래서"]);
+    await choose(["저는", "제가 대신", "네"], 1, 900);
+    await sleep(800);
+
+    // the middle-suggestion spiral
+    const pace = [760, 360, 150];
+    for (let rep = 0; rep < 3; rep++) {
+      for (const [list, i] of CHAIN) {
+        await maybeHelp();
+        setBar(list);
+        await sleep(pace[rep]);
+        await pick(i);
+        await sleep(pace[rep] * 0.5);
+      }
+    }
+    setBar(["네", "확인", "저도"]);
+    await sleep(2200);
+
+    // "아니" → 네, three times
+    const no = [[620, 1], [260, 0.7], [140, 0.45]];
+    for (let n = 0; n < 3; n++) {
+      speed = no[n][1];
+      await step(() => type("아니", ["아니요", "아니야"]));
+      await sleep(no[n][0]);
+      setBar(n < 2 ? ["“아니”", "네", "넵"] : ["네", "네", "네"]);
+      await sleep(no[n][0] * 1.2);
+      await pick(1);
+      await sleep(no[n][0] * 1.6);
+    }
+    speed = 1;
+    await sleep(2400);
+
+    // 이동 → page reloads, keyboard leaves
+    await tap("ret", 110);
+    await sleep(200);
+    kb.classList.remove("up");
+    h1.classList.remove("focused");
+    zoomed = false;
+    ime.reset("404 Not Found");
+    render();
+    nginx.classList.remove("flash");
+    void nginx.offsetWidth;
+    nginx.classList.add("flash");
+    await sleep(3200);
+  }
+
+  async function run() {
+    initAudio();   // same tap as 감상시작 → sound unlocked on iOS
+    click("fn");
+    for (;;) await cycle();
+  }
+
+  showWorkIntro("404:autocomplete", run);
+})();
+</script>
+</body>
+</html>
