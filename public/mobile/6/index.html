@@ -18,7 +18,7 @@
     color-scheme: dark;
   }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  html, body { margin: 0; height: 100%; background: var(--bg); }
+  html, body { margin: 0; height: 100%; background: var(--bg); transition: background-color 4s ease; }
   body {
     color: var(--ink);
     font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -82,6 +82,7 @@
   .hint.gone { opacity: 0 !important; animation: none; }
   @keyframes glow { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.95; } }
 
+  .end .sky { white-space: pre-line; margin: 36px 0 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .end .sign { display: inline-block; margin-top: 12px; font-size: 15px; color: var(--muted); text-decoration: none; }
   .end .note { margin-top: 44px; font-size: 12px; line-height: 1.7; color: var(--muted); }
   .again {
@@ -134,6 +135,7 @@
       <a class="sign" href="https://www.instagram.com/duskarb/" target="_blank" rel="noopener">@duskarb</a>
       <br><a class="sign" href="https://www.instagram.com/softcodingclub/" target="_blank" rel="noopener">@softcodingclub</a>
       <br><button class="again" id="again" type="button">처음부터 다시</button>
+      <p class="sky" id="sky"></p>
       <p class="note">열 때마다 순서가 달라져요.<br>시와 소설은 저작권 보호 기간이 끝난 작품이고,<br>나머지는 여남규의 메모와, 메모해 둔 말이에요.<br>한국어 시는 위키문헌의 표기를 따랐고,<br>외국어 원문은 이 페이지를 위해 우리말로 옮겼어요.</p>
     </div>
   </section>
@@ -386,17 +388,81 @@
   let current = 0;
 
 
+  // ── sky: the background follows Seoul's time of day, tinted by Seoul's weather
+  //    colour is recomputed every minute, weather is fetched every hour
+  const SKY = [            // KST hour → colour (kept dark enough for white text)
+    [0, "#262a38"], [4, "#2a2f40"], [6, "#5c6382"], [8, "#7a8ca3"],
+    [12, "#6c89a0"], [15, "#7590a2"], [17, "#94735f"], [18.5, "#765b70"],
+    [20, "#3d4058"], [24, "#262a38"],
+  ];
+  const WEATHER = [        // WMO code → [label, mix colour, amount]
+    [[0], "맑음", null, 0], [[1], "대체로 맑음", null, 0],
+    [[2], "구름 조금", "#6e6e73", 0.25], [[3], "흐림", "#6e6e73", 0.55],
+    [[45, 48], "안개", "#7d7f84", 0.6],
+    [[51, 53, 55, 56, 57], "이슬비", "#55606c", 0.5],
+    [[61, 63, 65, 66, 67, 80, 81, 82], "비", "#4f5966", 0.6],
+    [[71, 73, 75, 77, 85, 86], "눈", "#8a8e96", 0.55],
+    [[95, 96, 99], "뇌우", "#383d48", 0.65],
+  ];
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const css = (c) => `rgb(${c.join(",")})`;
+  let weather = null;      // { code, temp } once fetched
+
+  function seoulNow() {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+    return { h: +parts.hour, m: +parts.minute };
+  }
+  function paintSky() {
+    const { h, m } = seoulNow();
+    const t = h + m / 60;
+    let i = 0;
+    while (SKY[i + 1][0] <= t) i++;
+    const [h0, c0] = SKY[i], [h1, c1] = SKY[i + 1];
+    let c = mix(hex(c0), hex(c1), (t - h0) / (h1 - h0));
+    const w = weather && WEATHER.find(([codes]) => codes.includes(weather.code));
+    if (w && w[2]) c = mix(c, hex(w[2]), w[3]);
+    document.documentElement.style.setProperty("--bg", css(c));
+    document.querySelector('meta[name="theme-color"]').content = css(c);
+    const ampm = h < 12 ? "오전" : "오후";
+    const hh = h % 12 || 12;
+    const label = w ? ` ${w[1]}${Number.isFinite(weather.temp) ? `, ${Math.round(weather.temp)}°C` : ""}` : "";
+    document.getElementById("sky").textContent =
+      `지금 서울은 ${ampm} ${hh}시${m ? ` ${m}분` : ""}${label ? "," + label : ""}.\n배경색은 서울의 시간과 날씨를 따라 바뀌어요.`;
+  }
+  async function fetchWeather() {
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=weather_code,temperature_2m&timezone=Asia%2FSeoul", { cache: "no-store" });
+      const j = await r.json();
+      weather = { code: j.current.weather_code, temp: j.current.temperature_2m };
+    } catch { /* offline: time of day only */ }
+    paintSky();
+    setSnowFor(weather);
+  }
+  paintSky();
+  setInterval(paintSky, 60 * 1000);
+  setInterval(fetchWeather, 60 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchWeather(); });
+
   // ── snow
   const canvas = document.getElementById("snow");
   const ctx = canvas.getContext("2d");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let W = 0, H = 0, flakes = [];
+  let density = 7000;      // px² per flake; 3200 when it snows in Seoul
+  function setSnowFor(w) {
+    const snowing = w && [71, 73, 75, 77, 85, 86].includes(w.code);
+    const next = snowing ? 3200 : 7000;
+    if (next !== density) { density = next; size(); }
+  }
   function size() {
     const dpr = Math.min(2, devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(W * H / 5200);
+    const n = Math.round(W * H / density);
     flakes = Array.from({ length: n }, () => flake(true));
   }
   function flake(anywhere) {
@@ -430,6 +496,7 @@
   }
   size();
   draw();
+  fetchWeather();
   addEventListener("resize", () => { size(); if (still) draw(); });
 
   // ── fade each card in; the counter follows the card in view
