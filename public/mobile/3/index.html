@@ -193,6 +193,9 @@
   const $ = (id) => document.getElementById(id);
   const rand = (a, b) => a + Math.random() * (b - a);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // ?lang=en → English QWERTY keyboard and English script; default is Korean 두벌식
+  const EN = new URLSearchParams(location.search).get("lang") === "en";
+  if (EN) document.documentElement.lang = "en";
 
   // ════════════════════════════════════════════
   // 0. Hangul — 두벌식 automaton (behaves like the real IME:
@@ -207,7 +210,7 @@
   const CSPLIT = Object.fromEntries(Object.entries(CCOMP).map(([k, v]) => [v, k]));
   const isVowel = (j) => JUNG.includes(j);
 
-  const ime = {
+  const koIme = {
     text: "", cho: "", jung: "", jong: "", hist: [],
     composed() {
       if (this.cho && this.jung) {
@@ -255,7 +258,7 @@
   };
 
   // String → key presses (jamo, with shifted doubles)
-  function keysFor(str) {
+  function koKeysFor(str) {
     const out = [];
     for (const ch of str) {
       const c = ch.charCodeAt(0) - 0xac00;
@@ -269,13 +272,30 @@
     return out;
   }
 
+  // English: plain text, one key per letter (capitals go through shift)
+  const enIme = {
+    text: "",
+    composed() { return ""; },
+    full() { return this.text; },
+    commit() {},
+    input(c) { this.text += c; },
+    space(ch = " ") { this.text += ch; },
+    back() { this.text = Array.from(this.text).slice(0, -1).join(""); },
+    reset(t) { this.text = t; },
+  };
+  const enKeysFor = (str) => [...str].map((ch) => (ch === " " ? "space" : ch));
+  const ime = EN ? enIme : koIme;
+  const keysFor = EN ? enKeysFor : koKeysFor;
+
   // ════════════════════════════════════════════
   // 1. Keyboard DOM
   // ════════════════════════════════════════════
-  const R1 = ["ㅂ", "ㅈ", "ㄷ", "ㄱ", "ㅅ", "ㅛ", "ㅕ", "ㅑ", "ㅐ", "ㅔ"];
-  const R2 = ["ㅁ", "ㄴ", "ㅇ", "ㄹ", "ㅎ", "ㅗ", "ㅓ", "ㅏ", "ㅣ"];
-  const R3 = ["ㅋ", "ㅌ", "ㅊ", "ㅍ", "ㅠ", "ㅜ", "ㅡ"];
-  const SHIFTED = { "ㅂ": "ㅃ", "ㅈ": "ㅉ", "ㄷ": "ㄸ", "ㄱ": "ㄲ", "ㅅ": "ㅆ", "ㅐ": "ㅒ", "ㅔ": "ㅖ" };
+  const R1 = EN ? [..."qwertyuiop"] : ["ㅂ", "ㅈ", "ㄷ", "ㄱ", "ㅅ", "ㅛ", "ㅕ", "ㅑ", "ㅐ", "ㅔ"];
+  const R2 = EN ? [..."asdfghjkl"] : ["ㅁ", "ㄴ", "ㅇ", "ㄹ", "ㅎ", "ㅗ", "ㅓ", "ㅏ", "ㅣ"];
+  const R3 = EN ? [..."zxcvbnm"] : ["ㅋ", "ㅌ", "ㅊ", "ㅍ", "ㅠ", "ㅜ", "ㅡ"];
+  const SHIFTED = EN
+    ? Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].map((c) => [c, c.toUpperCase()]))
+    : { "ㅂ": "ㅃ", "ㅈ": "ㅉ", "ㄷ": "ㄸ", "ㄱ": "ㄲ", "ㅅ": "ㅆ", "ㅐ": "ㅒ", "ㅔ": "ㅖ" };
   const BASE = Object.fromEntries(Object.entries(SHIFTED).map(([k, v]) => [v, k]));
 
   const ICON = {
@@ -467,7 +487,7 @@
   let barExtra = ["", ""];
   function liveBar() {
     const w = currentWord();
-    setBar(w ? [`“${w}”`, ...barExtra] : ["저는", "네", "지금"]);
+    setBar(w ? [`“${w}”`, ...barExtra] : EN ? ["I", "The", "I’m"] : ["저는", "네", "지금"]);
   }
 
   async function typeKey(k) {
@@ -582,7 +602,19 @@
   // ════════════════════════════════════════════
   // 6. Script
   // ════════════════════════════════════════════
-  const CHAIN = [
+  const CHAIN_EN = [
+    [["Yes", "Thanks", "I"], 1],
+    [["you", "for", "so"], 1],
+    [["your", "reaching", "the"], 1],
+    [["back", "out", "me"], 1],
+    [["I", "I’ll", "and"], 1],
+    [["get", "get back", "be"], 1],
+    [["with", "to you", "soon"], 1],
+    [["soon", "ASAP", "shortly"], 1],
+    [["Best", "Have a great day", "Thanks"], 1],
+    [["!", "😊", "."], 1],
+  ];
+  const CHAIN_KO = [
     [["네", "확인", "저도"], 1],
     [["했습니다", "후", "부탁드립니다"], 1],
     [["바로", "다시", "연락"], 1],
@@ -599,7 +631,7 @@
     wantsToHelp = false;
     helped = true;
     await sleep(500);
-    setBar(["괜찮아요", "제가 할게요", "쉬세요"]);
+    setBar(EN ? ["It’s okay", "I’ll do it", "Take a rest"] : ["괜찮아요", "제가 할게요", "쉬세요"]);
     await sleep(900);
     await pick(1);
     await sleep(800);
@@ -607,34 +639,7 @@
 
   async function step(fn) { await maybeHelp(); await fn(); }
 
-  async function cycle() {
-    helped = false;
-    userTaps = [];
-    speed = 1;
-    ime.reset("404 Not Found");
-    render();
-    await sleep(1600);
-
-    // focus: keyboard rises, Safari zooms to the caret
-    setBar(["", "", ""]);
-    kb.classList.add("up");
-    h1.classList.add("focused");
-    zoomed = true;
-    await sleep(60);
-    view();
-    await sleep(1500);
-
-    await step(() => backspace(9));                          // "404 "
-    await sleep(800);
-
-    const say = (s, bar) => step(() => type(s, bar));
-    const choose = async (list, i, wait = 650) => {
-      await maybeHelp();
-      setBar(list);
-      await sleep(wait);
-      await pick(i);
-    };
-
+  async function storyKo(say, choose) {
     // ── this exhibition
     await say("이번 전시는 ", ["이번", "이번에"]);
     await say("거리 위의 큐알", ["큐알", "큐알코드"]);
@@ -695,11 +700,104 @@
     await say("그러니까 ", ["그러니까", "그래서"]);
     await choose(["저는", "제가 대신", "네"], 1, 900);
     await sleep(800);
+  }
+
+  async function storyEn(say, choose) {
+    // ── this exhibition
+    await say("This exhibition starts with a ", ["This", "The"]);
+    await say("QR", ["QR code", "QR codes"]);
+    await choose(["“QR”", "QR code", "QR codes"], 1);
+    await say("on the ", ["on", "in"]);
+    await say("str", ["street", "strong"]);
+    await choose(["“str”", "street", "streets"], 1);
+    await sleep(700);
+    await say("Point your camera and ", ["camera", "cameras"]);
+    await say("the work opens inside your phone’s ", ["phone", "phones"]);
+    await say("brow", ["brown", "browser"]);
+    await choose(["“brow”", "browser", "brown"], 1);
+    await sleep(700);
+    await say("Notifications keyboards ", ["keyboard", "keyboards"]);
+    await choose(["and", "404", "the"], 1);
+    await say("pages and other familiar ", ["other", "others"]);
+    await say("interfaces come ", ["come", "comes"]);
+    await say("apa", ["apart", "apartment"]);
+    await choose(["“apa”", "apart", "apartment"], 1);
+    await sleep(900);
+    await say("This keyboard is ", ["is", "isn’t"]);
+    await say("one of th", ["the", "them"]);
+    await choose(["“th”", "them", "the"], 1);
+    await sleep(1400);
+    await step(() => clearTo("404 "));
+    await sleep(900);
+
+    // ── Soft Coding Club
+    await say("It was made by ", ["by", "for"]);
+    await say("Soft ", ["Software", "Softly"]);
+    await say("Coding Cl", ["Class", "Club"]);
+    await choose(["“Cl”", "Club", "Class"], 1);
+    await sleep(600);
+    await say("We treat code as a ", ["code", "codes"]);
+    await choose(["good", "fast", "soft"], 2, 900);
+    await say("mat", ["matter", "material"]);
+    await choose(["“mat”", "material", "matter"], 1);
+    await sleep(900);
+
+    await say("More than code that ", ["that", "than"]);
+    setBar(["works", "runs", "ships"]);
+    await sleep(700);
+    await say("works well we like ", ["like", "liked"]);
+    await say("getting our hands on ideas ", ["ideas", "idea"]);
+    await say("fa", ["fast", "far"]);
+    await choose(["“fa”", "fast", "faster"], 1);
+    await sleep(900);
+
+    await say("Every week for two hours ", ["hours", "hour"]);
+    await say("each of us makes a prototype and ", ["prototype", "prototypes"]);
+    await say("sha", ["shares", "share"]);
+    await choose(["“sha”", "shares", "share"], 1);
+    await say("Process and experiments matter more than ", ["than", "that"]);
+    await choose(["finishing", "results", "perfection"], 0);
+    await sleep(1800);
+
+    await say("So ", ["So", "Sorry"]);
+    await choose(["I", "I’ll handle it", "yes"], 1, 900);
+    await sleep(800);
+  }
+
+  async function cycle() {
+    helped = false;
+    userTaps = [];
+    speed = 1;
+    ime.reset("404 Not Found");
+    render();
+    await sleep(1600);
+
+    // focus: keyboard rises, Safari zooms to the caret
+    setBar(["", "", ""]);
+    kb.classList.add("up");
+    h1.classList.add("focused");
+    zoomed = true;
+    await sleep(60);
+    view();
+    await sleep(1500);
+
+    await step(() => backspace(9));                          // "404 "
+    await sleep(800);
+
+    const say = (s, bar) => step(() => type(s, bar));
+    const choose = async (list, i, wait = 650) => {
+      await maybeHelp();
+      setBar(list);
+      await sleep(wait);
+      await pick(i);
+    };
+
+    await (EN ? storyEn : storyKo)(say, choose);
 
     // the middle-suggestion spiral
     const pace = [760, 360, 150];
     for (let rep = 0; rep < 3; rep++) {
-      for (const [list, i] of CHAIN) {
+      for (const [list, i] of (EN ? CHAIN_EN : CHAIN_KO)) {
         await maybeHelp();
         setBar(list);
         await sleep(pace[rep]);
@@ -707,16 +805,18 @@
         await sleep(pace[rep] * 0.5);
       }
     }
-    setBar(["네", "확인", "저도"]);
+    setBar(EN ? ["Yes", "Thanks", "I"] : ["네", "확인", "저도"]);
     await sleep(2200);
 
-    // "아니" → 네, three times
+    // "아니" → 네 (or "No" → Yes), three times
     const no = [[620, 1], [260, 0.7], [140, 0.45]];
     for (let n = 0; n < 3; n++) {
       speed = no[n][1];
-      await step(() => type("아니", ["아니요", "아니야"]));
+      await step(() => (EN ? type("No", ["Nope", "Not"]) : type("아니", ["아니요", "아니야"])));
       await sleep(no[n][0]);
-      setBar(n < 2 ? ["“아니”", "네", "넵"] : ["네", "네", "네"]);
+      setBar(EN
+        ? (n < 2 ? ["“No”", "Yes", "Sure"] : ["Yes", "Yes", "Yes"])
+        : (n < 2 ? ["“아니”", "네", "넵"] : ["네", "네", "네"]));
       await sleep(no[n][0] * 1.2);
       await pick(1);
       await sleep(no[n][0] * 1.6);

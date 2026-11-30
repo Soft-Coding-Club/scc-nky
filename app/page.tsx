@@ -85,7 +85,7 @@ const copy = {
         kind: "Mobile experience",
       },
       {
-        href: "/mobile/3",
+        href: "/mobile/3?lang=en",
         number: "11",
         title: "404:autocomplete",
         description: "An iOS keyboard rises over a 404 page and types on its own. Predictive text writes for you, and you can't step in.",

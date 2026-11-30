@@ -6,14 +6,16 @@ if (!document.querySelector('script[src="/mobile/nozoom.js"]')) {
 }
 
 function showWorkIntro(title, startWork) {
+  // pages that set <html lang="en"> (e.g. mobile/3?lang=en) get the English credit and button
+  const en = document.documentElement.lang === "en";
   const dialog = document.createElement("dialog");
   dialog.className = "work-intro";
   dialog.setAttribute("aria-labelledby", "work-title");
   dialog.setAttribute("aria-describedby", "work-artist");
   dialog.innerHTML = `
     <h2 id="work-title"></h2>
-    <p id="work-artist">여남규</p>
-    <button type="button" autofocus>감상시작</button>
+    <p id="work-artist">${en ? "Namkyu Yeo" : "여남규"}</p>
+    <button type="button" autofocus>${en ? "Start" : "감상시작"}</button>
   `;
   dialog.querySelector("h2").textContent = title;
   dialog.addEventListener("cancel", (event) => event.preventDefault());
