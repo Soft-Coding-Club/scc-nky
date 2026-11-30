@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>404 Not Found</title>
+<link rel="stylesheet" href="/mobile/intro.css">
 <style>
   /* ─────────────────────────────────────────────
      1) The 404 page — rendered exactly like a bare
@@ -37,30 +38,31 @@
      ───────────────────────────────────────────── */
   :root {
     --font: system-ui, -apple-system, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
-    --glass: rgba(246, 246, 248, 0.74);
+    --glass: rgba(255, 255, 255, 0.5);
     --glass-solid: #f4f4f6;
     --label: #000;
     --secondary: rgba(60, 60, 67, 0.6);
     --platter-shadow:
-      inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
-      inset 0 0 0 0.5px rgba(255, 255, 255, 0.45),
-      0 0 0 0.5px rgba(0, 0, 0, 0.06),
-      0 6px 16px -4px rgba(0, 0, 0, 0.10),
-      0 18px 40px -12px rgba(0, 0, 0, 0.16);
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      1.25px 0 0 -0.75px #dbdbdb,
+      -1.25px 0 0 -0.75px #dbdbdb,
+      0 0 0 0.5px rgba(0, 0, 0, 0.10),
+      0 8px 24px rgba(0, 0, 0, 0.10);
     --spring: cubic-bezier(0.2, 0.95, 0.3, 1.04);
     --spring-soft: cubic-bezier(0.25, 0.9, 0.3, 1);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --glass: rgba(44, 44, 46, 0.80);
+      --glass: rgba(28, 28, 30, 0.55);
       --glass-solid: #2c2c2e;
       --label: #fff;
       --secondary: rgba(235, 235, 245, 0.6);
       --platter-shadow:
-        inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
-        inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
-        0 6px 16px -4px rgba(0, 0, 0, 0.22),
-        0 18px 40px -12px rgba(0, 0, 0, 0.34);
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        1.25px 0 0 -0.75px #5a5a5a,
+        -1.25px 0 0 -0.75px #5a5a5a,
+        0 0 0 0.5px rgba(255, 255, 255, 0.10),
+        0 8px 24px rgba(0, 0, 0, 0.30);
     }
   }
 
@@ -104,12 +106,12 @@
     align-items: center;
     gap: 10px;
     min-height: 64px;
-    padding: 12px 14px 12px 12px;
+    padding: 14px;
     box-sizing: border-box;
     border-radius: 24px;
     background: var(--glass);
-    -webkit-backdrop-filter: blur(30px) saturate(1.9);
-    backdrop-filter: blur(30px) saturate(1.9);
+    -webkit-backdrop-filter: blur(6px) saturate(1.8);
+    backdrop-filter: blur(6px) saturate(1.8);
     box-shadow: var(--platter-shadow);
     color: var(--label);
     font-family: var(--font);
@@ -167,20 +169,20 @@
   .n-head { display: flex; align-items: baseline; gap: 8px; }
   .n-title {
     flex: 1; min-width: 0;
-    font: 600 15px/20px var(--font);
-    letter-spacing: -0.24px;
+    font: 590 15px/17px var(--font);
+    letter-spacing: -0.23px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .n-time {
     flex: none;
-    font: 400 13px/18px var(--font);
-    letter-spacing: -0.08px;
+    font: 400 15px/17px var(--font);
+    letter-spacing: -0.23px;
     color: var(--secondary);
   }
   .n-body {
     margin: 0;
-    font: 400 15px/20px var(--font);
-    letter-spacing: -0.24px;
+    font: 400 15px/18px var(--font);
+    letter-spacing: -0.23px;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
@@ -216,8 +218,8 @@
     border: 0;
     border-radius: 30px;
     background: var(--glass);
-    -webkit-backdrop-filter: blur(30px) saturate(1.9);
-    backdrop-filter: blur(30px) saturate(1.9);
+    -webkit-backdrop-filter: blur(6px) saturate(1.8);
+    backdrop-filter: blur(6px) saturate(1.8);
     box-shadow: var(--platter-shadow);
     color: var(--label);
     font-family: var(--font);
@@ -256,7 +258,7 @@
   }
 </style>
 </head>
-<body>
+<body class="work-intro-bar">
 
 <div class="nginx-clip" id="nginx-clip">
   <div class="nginx" id="nginx">
@@ -287,6 +289,7 @@
   <p class="sheet-foot">빈 화면을 세 번 연속 탭하거나 주소 끝에 #ctl 을 붙이면 이 리모컨이 열려요.</p>
 </dialog>
 
+<script src="/mobile/intro.js"></script>
 <script>
 (() => {
   "use strict";
@@ -298,6 +301,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const rand = (a, b) => a + Math.random() * (b - a);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let started = false;
 
   // Physically-based spring → CSS linear() easing
   function springEasing(zeta, samples = 56) {
@@ -694,7 +698,9 @@
   })();
 
   ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach((evt) =>
-    addEventListener(evt, Sound.unlock, { capture: true, passive: true })
+    addEventListener(evt, () => {
+      if (started) Sound.unlock();
+    }, { capture: true, passive: true })
   );
 
   // Haptics: Android vibrate; iOS 18+ Safari ticks on <input switch> toggles
@@ -986,7 +992,7 @@
   }
   function scheduleAuto(delay = rand(3200, 6400)) {
     clearTimeout(autoTimer);
-    if (!autoOn || document.hidden) return;
+    if (!started || !autoOn || document.hidden) return;
     autoTimer = setTimeout(() => {
       const item = nextItem();
       fire(item);
@@ -997,8 +1003,6 @@
     if (document.hidden) clearTimeout(autoTimer);
     else scheduleAuto(rand(1200, 2400));
   });
-  scheduleAuto(1600);
-
   // ════════════════════════════════════════════
   // 6. Hidden remote
   // ════════════════════════════════════════════
@@ -1037,7 +1041,7 @@
   Sound.onChange(paintAudio);
 
   function openRemote() {
-    if (remote.open) return;
+    if (!started || remote.open) return;
     paintAudio();
     remote.showModal();
     showLayer(); // keep banners above the sheet
@@ -1053,7 +1057,7 @@
   // Triple-tap empty page area
   let taps = [];
   addEventListener("pointerup", (e) => {
-    if (remote.open || stack.contains(e.target) || e.target === hapticLabel || hapticLabel.contains(e.target)) return;
+    if (!started || remote.open || stack.contains(e.target) || e.target === hapticLabel || hapticLabel.contains(e.target)) return;
     const now = performance.now();
     taps = taps.filter((t) => now - t < 700);
     taps.push(now);
@@ -1061,7 +1065,13 @@
   });
   const checkHash = () => { if (location.hash === "#ctl") openRemote(); };
   addEventListener("hashchange", checkHash);
-  checkHash();
+
+  showWorkIntro("404", () => {
+    started = true;
+    Sound.unlock();
+    scheduleAuto(1600);
+    checkHash();
+  });
 
   // Debug hook (console): __notif.fire("kakao") / await __notif.analyse("kakao")
   window.__notif = {

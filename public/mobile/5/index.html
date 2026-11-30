@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>404 Not Found</title>
+<link rel="stylesheet" href="/mobile/intro.css">
+<style>
+  /* The bare nginx 404, rendered at Safari's 980px layout width and scaled.
+     Everything else in this work is the browser's own alert / confirm / prompt. */
+  html { color-scheme: light; background: #fff; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; background: #fff; touch-action: manipulation; }
+  .nginx-clip { overflow: hidden; }
+  .nginx {
+    display: flow-root;
+    width: 980px;
+    padding: 0 8px 8px;
+    box-sizing: border-box;
+    transform-origin: 0 0;
+    font: 16px Times, "Times New Roman", serif;
+    color: #000;
+  }
+  .nginx h1 { font-size: 2em; margin: 0.67em 0; font-weight: bold; }
+</style>
+</head>
+<body class="work-intro-bar">
+
+<div class="nginx-clip" id="clip">
+  <div class="nginx" id="nginx">
+<center><h1 id="status">404 Not Found</h1></center>
+<hr><center>nginx</center>
+  </div>
+</div>
+
+<script src="/mobile/intro.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  // ════════════════════════════════════════════
+  // 0. 404 page fit
+  // ════════════════════════════════════════════
+  const nginx = document.getElementById("nginx");
+  const clip = document.getElementById("clip");
+  function fit() {
+    const vw = document.documentElement.clientWidth;
+    const s = Math.min(1, vw / 980);
+    nginx.style.width = vw < 980 ? "980px" : `${vw}px`;
+    nginx.style.transform = s < 1 ? `scale(${s})` : "";
+    clip.style.height = s < 1 ? `${nginx.offsetHeight * s}px` : "";
+  }
+  fit();
+  addEventListener("resize", fit);
+
+  // ════════════════════════════════════════════
+  // 1. Twee 3 → passages
+  // ════════════════════════════════════════════
+  function parseTwee(src) {
+    const passages = {};
+    let data = {};
+    for (const block of src.split(/^::\s*/m).slice(1)) {
+      const nl = block.indexOf("\n");
+      const head = (nl < 0 ? block : block.slice(0, nl)).trim();
+      const body = nl < 0 ? "" : block.slice(nl + 1);
+      const m = head.match(/^(.*?)\s*(?:\[([^\]]*)\])?\s*(?:\{.*\})?$/);
+      const name = m[1].trim();
+      const tags = (m[2] || "").split(/\s+/).filter(Boolean);
+      if (name === "StoryData") { try { data = JSON.parse(body); } catch {} continue; }
+      if (name === "StoryTitle" || tags.includes("note")) continue;
+      const links = {};
+      const text = body.replace(/\[\[([^\]]+?)->([^\]]+?)\]\]/g, (_, label, target) => {
+        links[label.trim()] = target.trim();
+        return "";
+      }).trim();
+      passages[name] = { name, tags, text, links };
+    }
+    return { passages, start: data.start || "시작" };
+  }
+
+  // ════════════════════════════════════════════
+  // 1b. The browser's own dialogs
+  //    If the visitor ticks "이 페이지가 추가 대화상자를 만들지 않도록 차단",
+  //    dialogs return instantly — that becomes an ending.
+  // ════════════════════════════════════════════
+  let fastReturns = 0;
+  function ask(fn, ...args) {
+    const t = performance.now();
+    const result = fn.apply(window, args);
+    fastReturns = performance.now() - t < 40 ? fastReturns + 1 : 0;
+    return result;
+  }
+  const blocked = () => fastReturns >= 2;
+
+  function endBlocked() {
+    document.getElementById("status").textContent = "204 No Content";
+    document.title = "204 No Content";
+    fit();
+  }
+
+  // ════════════════════════════════════════════
+  // 2. Player
+  // ════════════════════════════════════════════
+  async function play(story) {
+    // nothing is stored: the conversation lives only as long as this visit
+    const vars = { street: "", message: "" };
+    const fill = (t) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+
+    let p = story.passages[story.start];
+    let steps = 0;
+    while (p && steps++ < 200) {
+      const L = p.links;
+      const first = Object.values(L)[0];
+      const text = fill(p.text);
+      document.title = p.name;
+      let next;
+
+      if (p.tags.includes("confirm")) {
+        next = ask(confirm, text) ? L["확인"] : L["취소"];
+      } else if (p.tags.includes("prompt")) {
+        const raw = ask(prompt, text, "");
+        const answer = raw == null ? null : raw.replace(/\s+/g, " ").trim().slice(0, 80);
+        if (answer == null) next = L["취소"] ?? L["빈칸"];
+        else if (!answer) next = L["빈칸"] ?? L["취소"];
+        else {
+          next = L["입력"];
+          if (p.tags.includes("save-street")) vars.street = answer;
+          if (p.tags.includes("save-message")) vars.message = answer;
+        }
+      } else {
+        ask(alert, text);
+        next = p.tags.includes("end") ? null : (L["확인"] ?? first);
+      }
+
+      if (blocked()) { endBlocked(); return; }
+      p = next ? story.passages[next] : null;
+    }
+    document.title = "404 Not Found";
+  }
+
+  let story = null;
+  const storyReady = fetch("/mobile/5/story.twee", { cache: "no-store" })
+    .then((r) => r.text())
+    .then((src) => { story = parseTwee(src); });
+
+  let playing = false;
+  async function start() {
+    if (playing || blocked()) return;
+    playing = true;
+    await storyReady;
+    await new Promise((r) => setTimeout(r, 350));   // let the intro sheet close first
+    try { await play(story); } finally { playing = false; }
+  }
+
+  // after an ending, tapping the 404 offers to talk again
+  document.addEventListener("click", () => {
+    if (playing || !story || blocked() || document.querySelector("dialog[open]")) return;
+    if (ask(confirm, "처음부터 다시 이야기할까요?")) start();
+  });
+
+  showWorkIntro("404:confirm", start);
+})();
+</script>
+</body>
+</html>

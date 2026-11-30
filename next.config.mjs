@@ -8,6 +8,10 @@ const staticProjects = [
   "sibuncho",
   "draw_key",
   "mobile/1",
+  "mobile/2",
+  "mobile/3",
+  "mobile/4",
+  "mobile/5",
 ];
 
 const nextConfig = {

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="두 친구의 새벽 인스타그램 DM이 404 화면 위로 도착하는 작품.">
+  <title>404:dm</title>
+  <link rel="stylesheet" href="/mobile/notifications.css">
+  <link rel="stylesheet" href="/mobile/intro.css">
+  <script src="/mobile/intro.js" defer></script>
+  <script src="/mobile/notifications.js" defer></script>
+  <script src="/mobile/4/script.js" defer></script>
+</head>
+<body class="work-intro-bar">
+  <main>
+    <div class="error-screen" lang="en">
+      <div class="error-page">
+        <h1>404 Not Found</h1>
+        <hr>
+        <p>nginx</p>
+      </div>
+    </div>
+    <div id="notification-stack" class="notification-stack" data-depth="0"></div>
+    <p id="announcement" class="sr-only" role="status"></p>
+  </main>
+
+  <template id="notification-template">
+    <button class="notification" type="button" aria-describedby="dismiss-hint">
+      <span class="notification-icon" aria-hidden="true">
+        <span class="profile profile-initial"></span>
+        <img class="app-badge" src="/mobile/4/instagram.jpg" alt="" width="17" height="17">
+      </span>
+      <span class="notification-text">
+        <span class="notification-header">
+          <strong class="notification-speaker"></strong>
+          <span class="notification-time">지금</span>
+        </span>
+        <span class="notification-message"></span>
+      </span>
+    </button>
+  </template>
+  <span id="dismiss-hint" hidden>탭하거나 위로 밀어 알림 닫기</span>
+</body>
+</html>
