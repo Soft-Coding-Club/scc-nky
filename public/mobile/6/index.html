@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   /* A grey winter page with snow falling. It opens straight on a random card;
-     tap for the next short, warm line about winter and love. One card at a time, no scrolling. */
+     swipe or tap for the next short, warm line about winter and love. No fades or smooth glides. */
   :root {
     --bg: #6e6e73;
     --ink: #fff;
@@ -29,20 +29,22 @@
     position: relative;
     z-index: 2;
     height: 100%;
-    overflow: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: none;
     cursor: pointer;
   }
   section {
     box-sizing: border-box;
-    height: 100%;
+    min-height: 100%;
     padding: max(56px, env(safe-area-inset-top)) 32px max(72px, env(safe-area-inset-bottom));
-    display: none;
+    display: flex;
     flex-direction: column;
     justify-content: center;
     text-align: center;
-    overflow-y: auto;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
-  section.on { display: flex; }
   .inner { width: 100%; max-width: 26rem; margin: 0 auto; }
 
 
@@ -486,22 +488,30 @@
   fetchWeather();
   addEventListener("resize", () => { size(); if (still) draw(); });
 
-  // ── one card at a time; a tap swaps it instantly
-  function show(i) {
-    sections[current].classList.remove("on");
-    current = Math.max(0, Math.min(i, sections.length - 1));
-    sections[current].classList.add("on");
+  // ── swipe to scroll (snaps one card at a time); a tap jumps to the next card instantly
+  function update(i) {
+    current = i;
     count.textContent = current < total ? `${current + 1} / ${total}` : "";
+    if (current > 0) hint.classList.add("gone");
     count.style.visibility = hint.classList.contains("gone") ? "" : "hidden";   // hint and counter share a spot
   }
-  show(0);
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) update(sections.indexOf(e.target));
+  }, { root: main, threshold: 0.6 });
+  sections.forEach((s) => io.observe(s));
+  update(0);
 
+  function jump(i) {
+    i = Math.max(0, Math.min(i, sections.length - 1));
+    sections[i].scrollIntoView({ behavior: "instant", block: "start" });
+    update(i);   // don't wait for the observer, so quick taps keep counting
+  }
   main.addEventListener("click", (ev) => {
     if (ev.target.closest("button, a")) return;
     hint.classList.add("gone");
-    show(current + 1);
+    jump(current + 1);
   });
-  document.getElementById("again").addEventListener("click", () => show(0));
+  document.getElementById("again").addEventListener("click", () => jump(0));
 })();
 </script>
 </body>
