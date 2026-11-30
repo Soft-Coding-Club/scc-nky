@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6e6e73">
+<title>눈 오는 날의 문장들</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* A grey winter page with snow falling. It opens straight on a random card;
+     swipe or tap for the next short, warm line about winter and love. No fades or smooth glides. */
+  :root {
+    --bg: #6e6e73;
+    --ink: #fff;
+    --muted: rgba(255, 255, 255, 0.66);
+    color-scheme: dark;
+  }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; height: 100%; background: var(--bg); transition: background-color 4s ease; }
+  body {
+    color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+  main {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: none;
+    cursor: pointer;
+  }
+  section {
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: max(56px, env(safe-area-inset-top)) 32px max(72px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .inner { width: 100%; max-width: 26rem; margin: 0 auto; }
+
+
+  .big {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.65;
+    letter-spacing: -0.02em;
+    white-space: pre-line;
+    word-break: keep-all;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.12);
+  }
+  .poem { font-size: 20px; line-height: 1.85; }
+  .orig {
+    margin: 20px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+    white-space: pre-line;
+  }
+  .by { margin: 26px 0 0; font-size: 14px; line-height: 1.7; color: var(--muted); white-space: pre-line; }
+  /* "tap the screen" — sits where the counter will be, and only breathes in brightness */
+  .hint {
+    position: fixed;
+    z-index: 3;
+    left: 0; right: 0;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+    color: #fff;
+    pointer-events: none;
+    animation: glow 2.6s ease-in-out infinite;
+  }
+  .hint.gone { opacity: 0 !important; animation: none; }
+  @keyframes glow { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.95; } }
+
+  .end .sky { white-space: pre-line; margin: 36px 0 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
+  .end .sign { display: inline-block; margin-top: 12px; font-size: 15px; color: var(--muted); text-decoration: none; }
+  .end .note { margin-top: 44px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+  .again {
+    margin-top: 40px;
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  .count {
+    position: fixed;
+    z-index: 3;
+    left: 0; right: 0;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hint { animation: none; opacity: 0.7; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main id="main">
+
+
+  <!-- cards are built from CARDS in the script below -->
+  <div id="cards" style="display:contents"></div>
+
+  <section class="end">
+    <div class="inner">
+      <p class="big">따뜻한 연말 보내세요</p>
+      <a class="sign" href="https://www.instagram.com/duskarb/" target="_blank" rel="noopener">@duskarb</a>
+      <br><a class="sign" href="https://www.instagram.com/softcodingclub/" target="_blank" rel="noopener">@softcodingclub</a>
+      <br><button class="again" id="again" type="button">처음부터 다시</button>
+      <p class="sky" id="sky"></p>
+      <p class="note">열 때마다 순서가 달라져요.<br>시와 소설은 저작권 보호 기간이 끝난 작품이고,<br>나머지는 여남규의 메모와, 메모해 둔 말이에요.<br>한국어 시는 위키문헌의 표기를 따랐고,<br>외국어 원문은 이 페이지를 위해 우리말로 옮겼어요.</p>
+    </div>
+  </section>
+
+</main>
+<div class="count" id="count" aria-hidden="true"></div>
+<p class="hint" id="hint" aria-hidden="true">화면을 툭 눌러보세요</p>
+
+<script>
+(() => {
+  "use strict";
+  // ════════════════════════════════════════════
+  // CARDS — one entry per screen, top to bottom.
+  //   text : the line(s) shown big. Leave "" and the card stays hidden.
+  //   Order here does not matter: cards are shuffled on every visit.
+  //   orig : original language under it (optional)
+  //   by   : source, shown small (a new line with \n)
+  //   poem : true for longer verse (slightly smaller type)
+  // Line breaks inside text are kept as written.
+  // ════════════════════════════════════════════
+  const CARDS = [
+    { poem: true, by: "윤동주, 「눈」", text:
+`지난밤에
+눈이 소오복이 왔네
+
+지붕이랑
+길이랑 밭이랑
+추워 한다고
+덮어주는 이불인가바
+
+그러기에
+추운 겨을에만 나리지` },
+
+    { by: "『작은 아씨들』, 루이자 메이 올컷",
+      orig: "“Christmas won’t be Christmas without any presents,” grumbled Jo.", text:
+`“선물이 하나도 없으면
+크리스마스가
+크리스마스 같지 않잖아.”` },
+
+    { poem: true, by: "윤동주, 「편지」", text:
+`누나!
+이 겨을에도
+눈이 가득히 왔읍니다.
+
+흰 봉투에
+눈을 한줌 넣고
+글씨도 쓰지 말고
+우표도 붙이지 말고
+말숙하게 그대로 편지를 부칠가요?
+
+누나 가신 나라엔
+눈이 아니 온다기에.` },
+
+    { by: "『빨강 머리 앤』, 루시 모드 몽고메리",
+      orig: "Kindred spirits are not so scarce as I used to think.", text:
+`마음이 통하는 친구는
+생각했던 것만큼 드물지 않았어.` },
+
+    { by: "『어린 왕자』, 생텍쥐페리",
+      orig: "C’est le temps que tu as perdu pour ta rose qui fait ta rose si importante.", text:
+`네 장미가 그렇게 소중한 건,
+네가 그 장미에게
+시간을 쏟았기 때문이야.` },
+
+    { by: "『어린 왕자』, 생텍쥐페리",
+      orig: "On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.", text:
+`마음으로 봐야 잘 보여.
+정말 중요한 건
+눈에 보이지 않거든.` },
+
+    // ── 작가의 메모 ──
+    { by: "여남규의 메모", text:
+`우리한테 늦은 건
+키즈모델밖에 없대` },
+
+    { by: "여남규의 메모", text:
+`어린 아이는 모두 그림을 그려.
+너는 그걸 멈춘 거고
+나는 멈추지 않은 거야.` },
+
+    { by: "여남규의 메모", text:
+`원칙은 큰 일에,
+작은 일은 연민과 사랑으로!` },
+
+    { by: "여남규의 메모", text:
+`모든 꽃이
+봄에 피진 않는다` },
+
+    { by: "여남규의 메모", text:
+`감정은 잊고 기억만 남는대.
+감정은 가짜니까.
+
+근데 기억이 진짜일까,
+감정이 진짜일까` },
+
+    { poem: true, by: "여남규의 메모", text:
+`소장은 콘텐츠를 보유하는 게 아니라
+경험한 자신을 보유하는 행위다.
+
+그래서 크라이테리언이 성립하고,
+콘서트 티켓을 버리지 못하고,
+읽지도 않을 책을 서가에 꽂아두는 것이다.
+
+오브젝트는 핑계고,
+진짜 소장 대상은 언제나 그때의 나다.` },
+
+    { by: "여남규의 메모", text:
+`부재는
+존재를 증명한다` },
+
+    { by: "여남규의 메모", text:
+`너의 ~한 점을 좋아하는 게 아니라
+~한 너를 좋아하는 것` },
+
+    { by: "여남규의 메모", text:
+`널 만남으로써
+내가 이전까지 했던 모든 선택들이
+후회되지 않아` },
+
+    { by: "여남규의 메모", text:
+`잘 지내는 걸 바라기` },
+
+    { by: "여남규의 메모", text:
+`잃은 게 아니라
+남겨둔 것에 대해 생각.
+
+그 사람을 기억하는 한
+그 사람은 계속 살아있다는 건
+아닐까` },
+
+    { poem: true, by: "여남규의 메모", text:
+`언젠가 서울의 밤거리를 혼자 거닐었던 기억.
+북적댔던 하루를 지나 고요한 거리엔
+이 새벽이 끝나지 않을 것처럼
+깨어있는 사람들이 있었다.
+
+모두 잠든 도시에
+두 연인은 영원하다.` },
+
+    { by: "여남규의 메모", text:
+`가끔은 안 좋은 스피커로
+듣는 것도 괜찮은 듯함` },
+
+    { by: "여남규의 메모", text:
+`도서관에서 책을 빌려 읽으면
+빨리 읽으라고
+독촉받는 느낌이랄까` },
+
+    { by: "여남규의 메모", text:
+`나쁜 일이 있어도
+기분이 나쁘지 않을 수 있어` },
+
+    // ── 직접 채울 카드: text 칸에 대사/문장/가사를 넣으면 나타납니다 ──
+    { by: "여남규의 메모\n「무빙」을 보고", text:
+`무협을 로맨스라고 말하는 그는,
+좋은 사람이 이기기를 바라고
+사랑하는 사람들이 함께하길 바라는 사람이다.` },
+
+    { by: "여남규의 메모\n「무빙」을 보고", text:
+`그들은 전부 길을 잃었으나,
+누군가를 지키려
+여기까지 왔다.` },
+
+    { by: "코난 오브라이언",
+      orig: "Work hard, be kind, and amazing things will happen.", text:
+`열심히 하고, 다정하게 대하세요.
+그러면 놀라운 일이 일어날 거예요.` },
+    { by: "「아메리칸 뷰티」, 샘 멘데스, 1999", orig: "", text: `` },
+    { by: "「A.I.」, 스티븐 스필버그, 2001", orig: "", text: `` },
+    { by: "『우리가 빛의 속도로 갈 수 없다면』, 김초엽, 2019", text: `` },
+    { by: "「연애 빠진 로맨스」, 정가영, 2021", text: `` },
+    { by: "「이터널 선샤인」, 미셸 공드리, 2004", orig: "", text: `` },
+    { by: "「윤희에게」, 임대형, 2019", text: `` },
+    { by: "「먼 훗날 우리」, 류뤄잉, 2018", orig: "", text: `` },
+    { by: "검정치마, 『THIRSTY』", text: `` },
+    { by: "검정치마, 『TEEN TROUBLES』", text: `` },
+    // ────────────────────────────────────────────────────────────
+
+    { by: "엘리자베스 배럿 브라우닝, 「소네트 43」",
+      orig: "How do I love thee? Let me count the ways.", text:
+`내가 당신을 어떻게 사랑하냐고요?
+하나씩 세어 볼게요.` },
+
+    { poem: true, by: "한용운, 「사랑하는 까닭」에서", text:
+`내가 당신을 사랑하는 것은
+까닭이 없는 것이 아닙니다
+다른 사람들은 나의 미소만을 사랑하지마는
+당신은 나의 눈물도
+사랑하는 까닭입니다` },
+
+    { poem: true, by: "김소월, 「먼 후일」에서", text:
+`먼 훗날 당신이 찾으시면
+그때에 내 말이 ‘잊었노라’
+
+오늘도 어제도 아니 잊고
+먼 훗날 그때에 ‘잊었노라’` },
+
+    { by: "『크리스마스 캐럴』, 찰스 디킨스\n꼬마 팀의 말",
+      orig: "“God bless Us, Every One!”", text:
+`“하느님, 우리 모두에게
+복을 내려 주세요!”` },
+
+  ];
+
+  // build a <section> per filled card, in a new random order on every visit
+  // (200 OK stays last)
+  const filled = CARDS.filter((c) => c.text && c.text.trim());
+  for (let i = filled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [filled[i], filled[j]] = [filled[j], filled[i]];
+  }
+  const mount = document.getElementById("cards");
+  for (const c of filled) {
+    const sec = document.createElement("section");
+    const inner = document.createElement("div");
+    inner.className = "inner";
+    const big = document.createElement("p");
+    big.className = c.poem ? "big poem" : "big";
+    big.textContent = c.text.trim();
+    inner.append(big);
+    if (c.orig) {
+      const o = document.createElement("p");
+      o.className = "orig";
+      o.textContent = c.orig;
+      inner.append(o);
+    }
+    const by = document.createElement("p");
+    by.className = "by";
+    by.textContent = c.by;
+    inner.append(by);
+    sec.append(inner);
+    mount.before(sec);
+  }
+  mount.remove();
+
+  const main = document.getElementById("main");
+  const sections = [...document.querySelectorAll("section")];
+  const count = document.getElementById("count");
+  const total = sections.length - 1;   // the lines only, not the end
+  const hint = document.getElementById("hint");
+  let current = 0;
+
+
+  // ── sky: the background follows Seoul's time of day, tinted by Seoul's weather
+  //    colour is recomputed every minute, weather is fetched every hour
+  const SKY = [            // KST hour → colour (kept dark enough for white text)
+    [0, "#262a38"], [4, "#2a2f40"], [6, "#5c6382"], [8, "#7a8ca3"],
+    [12, "#6c89a0"], [15, "#7590a2"], [17, "#94735f"], [18.5, "#765b70"],
+    [20, "#3d4058"], [24, "#262a38"],
+  ];
+  const WEATHER = [        // WMO code → [label, mix colour, amount]
+    [[0], "맑음", null, 0], [[1], "대체로 맑음", null, 0],
+    [[2], "구름 조금", "#6e6e73", 0.25], [[3], "흐림", "#6e6e73", 0.55],
+    [[45, 48], "안개", "#7d7f84", 0.6],
+    [[51, 53, 55, 56, 57], "이슬비", "#55606c", 0.5],
+    [[61, 63, 65, 66, 67, 80, 81, 82], "비", "#4f5966", 0.6],
+    [[71, 73, 75, 77, 85, 86], "눈", "#8a8e96", 0.55],
+    [[95, 96, 99], "뇌우", "#383d48", 0.65],
+  ];
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const css = (c) => `rgb(${c.join(",")})`;
+  let weather = null;      // { code, temp } once fetched
+
+  function seoulNow() {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+    return { h: +parts.hour, m: +parts.minute };
+  }
+  function paintSky() {
+    const { h, m } = seoulNow();
+    const t = h + m / 60;
+    let i = 0;
+    while (SKY[i + 1][0] <= t) i++;
+    const [h0, c0] = SKY[i], [h1, c1] = SKY[i + 1];
+    let c = mix(hex(c0), hex(c1), (t - h0) / (h1 - h0));
+    const w = weather && WEATHER.find(([codes]) => codes.includes(weather.code));
+    if (w && w[2]) c = mix(c, hex(w[2]), w[3]);
+    document.documentElement.style.setProperty("--bg", css(c));
+    document.querySelector('meta[name="theme-color"]').content = css(c);
+    const ampm = h < 12 ? "오전" : "오후";
+    const hh = h % 12 || 12;
+    const label = w ? ` ${w[1]}${Number.isFinite(weather.temp) ? `, ${Math.round(weather.temp)}°C` : ""}` : "";
+    document.getElementById("sky").textContent =
+      `지금 서울은 ${ampm} ${hh}시${m ? ` ${m}분` : ""}${label ? "," + label : ""}.\n배경색은 서울의 시간과 날씨를 따라 바뀌어요.`;
+  }
+  async function fetchWeather() {
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=weather_code,temperature_2m&timezone=Asia%2FSeoul", { cache: "no-store" });
+      const j = await r.json();
+      weather = { code: j.current.weather_code, temp: j.current.temperature_2m };
+    } catch { /* offline: time of day only */ }
+    paintSky();
+    setSnowFor(weather);
+  }
+  paintSky();
+  setInterval(paintSky, 60 * 1000);
+  setInterval(fetchWeather, 60 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchWeather(); });
+
+  // ── snow
+  const canvas = document.getElementById("snow");
+  const ctx = canvas.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, flakes = [];
+  let density = 7000;      // px² per flake; 3200 when it snows in Seoul
+  function setSnowFor(w) {
+    const snowing = w && [71, 73, 75, 77, 85, 86].includes(w.code);
+    const next = snowing ? 3200 : 7000;
+    if (next !== density) { density = next; size(); }
+  }
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(W * H / density);
+    flakes = Array.from({ length: n }, () => flake(true));
+  }
+  function flake(anywhere) {
+    const depth = Math.random();                 // far flakes are small, faint and slow
+    return {
+      x: Math.random() * W,
+      y: anywhere ? Math.random() * H : -6,
+      r: 0.8 + depth * 2.4,
+      vy: 0.25 + depth * 0.9,
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: 0.004 + Math.random() * 0.01,
+      a: 0.35 + depth * 0.55,
+    };
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      if (!still) {
+        f.sway += f.swaySpeed;
+        f.x += Math.sin(f.sway) * 0.35;
+        f.y += f.vy;
+        if (f.y > H + 6) Object.assign(f, flake(false));
+      }
+      ctx.globalAlpha = f.a;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+    }
+    if (!still) requestAnimationFrame(draw);
+  }
+  size();
+  draw();
+  fetchWeather();
+  addEventListener("resize", () => { size(); if (still) draw(); });
+
+  // ── swipe to scroll (snaps one card at a time); a tap jumps to the next card instantly
+  function update(i) {
+    current = i;
+    count.textContent = current < total ? `${current + 1} / ${total}` : "";
+    if (current > 0) hint.classList.add("gone");
+    count.style.visibility = hint.classList.contains("gone") ? "" : "hidden";   // hint and counter share a spot
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) update(sections.indexOf(e.target));
+  }, { root: main, threshold: 0.6 });
+  sections.forEach((s) => io.observe(s));
+  update(0);
+
+  function jump(i) {
+    i = Math.max(0, Math.min(i, sections.length - 1));
+    sections[i].scrollIntoView({ behavior: "instant", block: "start" });
+    update(i);   // don't wait for the observer, so quick taps keep counting
+  }
+  main.addEventListener("click", (ev) => {
+    if (ev.target.closest("button, a")) return;
+    hint.classList.add("gone");
+    jump(current + 1);
+  });
+  document.getElementById("again").addEventListener("click", () => jump(0));
+})();
+</script>
+</body>
+</html>
