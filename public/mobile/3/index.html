@@ -145,6 +145,7 @@
   .key.num { width: 92.67px; }
   .key.space { flex: 1 1 auto; width: auto; }
   .key.ret { width: 93px; }
+  .key.punct { display: none; }
   .key svg { width: 24px; height: 24px; display: block; }
   .key.letter.down span { visibility: hidden; }
   .key.fn.down, .key.space.down { background: var(--key-down); }
@@ -341,7 +342,15 @@
   mid.className = "mid";
   R3.forEach((j) => mid.append(mk("letter", j, `<span>${j}</span>`)));
   row("r3", [mk("fn shift", "shift", ICON.shift), mid, mk("fn del", "del", ICON.del)]);
-  row("r4", [mk("fn num", "num", "123"), mk("space", "space", ""), mk("fn ret", "ret", ICON.ret)]);
+  // "," and "." only show on the Galaxy (Samsung Keyboard) skin; kept out of
+  // keyEl so the script still types punctuation through ime.space()
+  const punctEl = {};
+  for (const c of ",.") {
+    punctEl[c] = document.createElement("div");
+    punctEl[c].className = "key punct";
+    punctEl[c].innerHTML = `<span>${c}</span>`;
+  }
+  row("r4", [mk("fn num", "num", "123"), punctEl[","], mk("space", "space", ""), punctEl["."], mk("fn ret", "ret", ICON.ret)]);
 
   const kb = $("kb");
   const inner = $("kb-inner");
@@ -536,6 +545,13 @@
       await tap(k);
       ime.input(k);
     } else {
+      const p = punctEl[k];
+      if (p?.offsetWidth) {
+        p.classList.add("down");
+        click("fn");
+        await sleep(rand(32, 58));
+        p.classList.remove("down");
+      }
       ime.space(k);
     }
     render();
