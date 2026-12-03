@@ -1,0 +1,135 @@
+html.galaxy {
+  --galaxy-surface: #f5f6fc;
+  --galaxy-ink: #192033;
+  --galaxy-muted: #4d566c;
+  --galaxy-line: #d6dcea;
+  --galaxy-accent: #4566b5;
+  --galaxy-keyboard: #dde2ee;
+  --galaxy-key: #fbfcff;
+  --galaxy-key-down: #c2cfee;
+  --galaxy-key-fn: #ced6eb;
+  --galaxy-action: #244997;
+  --galaxy-action-ink: #fff;
+  --galaxy-font: Roboto, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.galaxy {
+    --galaxy-surface: #242a38;
+    --galaxy-ink: #f4f6ff;
+    --galaxy-muted: #c0cae0;
+    --galaxy-line: #49536a;
+    --galaxy-accent: #9eb8ff;
+    --galaxy-keyboard: #202634;
+    --galaxy-key: #384155;
+    --galaxy-key-down: #596a90;
+    --galaxy-key-fn: #48536b;
+    --galaxy-action: #afc2ff;
+    --galaxy-action-ink: #142656;
+  }
+}
+
+.galaxy :is(.platter, .notification) {
+  --glass-solid: var(--galaxy-surface);
+  --secondary: var(--galaxy-muted);
+  --font: var(--galaxy-font);
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--galaxy-line);
+  border-inline-start: 4px solid var(--galaxy-accent);
+  border-radius: 14px;
+  background: var(--galaxy-surface);
+  color: var(--galaxy-ink);
+  box-shadow: 0 7px 20px #111a332b;
+  backdrop-filter: none;
+}
+
+.galaxy .notification-stack {
+  --glass: var(--galaxy-surface);
+  --platter-shadow: 0 5px 14px #111a332b;
+}
+
+.galaxy .notification-stack::before,
+.galaxy .notification-stack::after {
+  border-radius: 14px;
+}
+
+.galaxy :is(.n-text, .notification-text)::before {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--galaxy-muted);
+  font: 600 12px/16px var(--galaxy-font);
+  content: attr(data-app-label);
+}
+
+.galaxy :is(.n-lead, .notification-icon) {
+  margin-top: 3px;
+}
+
+.galaxy .kb {
+  --kb-bg: var(--galaxy-keyboard);
+  --kb-font: var(--galaxy-font);
+  --key: var(--galaxy-key);
+  --key-down: var(--galaxy-key-down);
+  --key-ink: var(--galaxy-ink);
+  --sugg-ink: var(--galaxy-ink);
+  --divider: var(--galaxy-line);
+  --tap: var(--galaxy-key-down);
+  --pop-stroke: var(--galaxy-line);
+  --kh: 42px;
+  padding-top: 6px;
+  border: 1px solid var(--galaxy-line);
+  border-bottom: 0;
+  border-radius: 17px 17px 0 0;
+  box-shadow: 0 -4px 18px #111a331a;
+  backdrop-filter: none;
+}
+
+.galaxy .kb .pred {
+  height: 35px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--galaxy-line);
+}
+
+.galaxy .kb .slot {
+  font-size: 16px;
+}
+
+.galaxy .kb .row {
+  margin-bottom: 7px;
+}
+
+.galaxy .kb .row.r0 {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  height: 29px;
+}
+
+.galaxy .kb .key {
+  border-radius: 6px;
+  box-shadow: 0 1px 0 var(--galaxy-line);
+}
+
+.galaxy .kb .r0 .key {
+  width: auto;
+  height: 100%;
+  font-size: 15px;
+}
+
+.galaxy .kb :is(.key.fn, .r0 .key) {
+  background: var(--galaxy-key-fn);
+}
+
+.galaxy .kb .key.ret {
+  background: var(--galaxy-action);
+  color: var(--galaxy-action-ink);
+}
+
+.galaxy .kb .key.down {
+  background: var(--galaxy-key-down);
+  color: var(--galaxy-ink);
+}
+
+.galaxy .kb .foot {
+  padding: 12px 28px 16px;
+}

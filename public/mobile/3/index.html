@@ -2,19 +2,22 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>404 Not Found</title>
+<script src="/mobile/nozoom.js"></script>
 <link rel="stylesheet" href="/mobile/intro.css">
 <style>
   html { color-scheme: light; background: #fff; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; height: 100%; }
   body { margin: 0; height: 100%; overflow: hidden; background: #fff; touch-action: manipulation; }
+  html, body { overscroll-behavior: none; }
+  .scene { position: fixed; inset: 0; overflow: hidden; touch-action: none; transform-origin: 0 0; }
 
   /* ─────────────────────────────────────────────
      1) The 404 page — Safari's 980px layout, scaled.
         When the keyboard rises it zooms in on the
         caret like Safari does on a focused field.
      ───────────────────────────────────────────── */
-  .nginx-clip { position: fixed; inset: 0; overflow: hidden; }
+  .nginx-clip { position: absolute; inset: 0; overflow: hidden; }
   .nginx {
     position: relative;
     display: flow-root;
@@ -79,7 +82,7 @@
     --kw: 33.5px;          /* letter key width, set from JS */
     --kh: 43px;
     --gap: 6px;
-    position: fixed;
+    position: absolute;
     left: 0; right: 0; bottom: 0;
     z-index: 5;
     padding: 10px 0 env(safe-area-inset-bottom, 0px);
@@ -123,6 +126,7 @@
   .row.r3 { justify-content: space-between; }
   .row.r3 .mid { display: flex; gap: var(--gap); }
   .row.r4 { margin-bottom: 0; }
+  .row.r0 { display: none; }
 
   .key {
     position: relative;
@@ -157,9 +161,12 @@
 
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>
+<link rel="stylesheet" href="/mobile/galaxy.css">
+<script src="/mobile/galaxy.js" defer></script>
 </head>
 <body class="work-intro-bar">
 
+<main class="scene" id="scene">
 <div class="nginx-clip" id="clip">
   <div class="nginx" id="nginx">
 <center><h1><span id="txt">404 Not Found</span><span class="caret" id="caret"></span></h1></center>
@@ -174,7 +181,12 @@
       <div class="slot"><span></span></div><i></i>
       <div class="slot"><span></span></div>
     </div>
-    <div class="rows" id="rows"></div>
+    <div class="rows" id="rows">
+      <div class="row r0">
+        <div class="key">1</div><div class="key">2</div><div class="key">3</div><div class="key">4</div><div class="key">5</div>
+        <div class="key">6</div><div class="key">7</div><div class="key">8</div><div class="key">9</div><div class="key">0</div>
+      </div>
+    </div>
     <div class="foot">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.4"/><path d="M7.8 14a4.9 4.9 0 0 0 8.4 0"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="8.6" y="2.6" width="6.8" height="12.4" rx="3.4"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0M12 18v3.4"/></svg>
@@ -184,6 +196,7 @@
 </div>
 
 <p class="sr-only" id="sr" aria-live="polite"></p>
+</main>
 
 <script src="/mobile/intro.js"></script>
 <script>
@@ -337,8 +350,6 @@
     const kw = (w - 13.34 - 9 * 6) / 10;
     kb.style.setProperty("--kw", `${kw}px`);
   }
-  layoutKb();
-
   let shiftOn = false;
   function setShift(on) {
     shiftOn = on;
@@ -440,6 +451,7 @@
   // ════════════════════════════════════════════
   // 3. Page: render text, Safari-style focus zoom
   // ════════════════════════════════════════════
+  const scene = $("scene"), viewport = window.visualViewport;
   const nginx = $("nginx"), txt = $("txt"), caret = $("caret"), h1 = txt.parentElement;
   let zoomed = false;
 
@@ -449,7 +461,7 @@
     const s0 = base();
     if (!zoomed) { nginx.style.transform = `scale(${s0})`; return; }
     const s = Math.max(s0, Math.min(0.84, vw / 470));
-    const availH = innerHeight - kb.offsetHeight;
+    const availH = scene.clientHeight - kb.offsetHeight;
     const visW = vw / s, visH = availH / s;
     let x = 0, y = 0;
     for (let el = caret; el && el !== nginx; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
@@ -461,7 +473,26 @@
     txt.textContent = ime.full();
     view();
   }
-  addEventListener("resize", () => { layoutKb(); view(); });
+
+  // Keep the artwork pinned to the visible window if a browser gesture changes its scale.
+  function fitSceneToViewport() {
+    const scale = viewport?.scale || 1;
+    if (scale !== 1) {
+      scene.style.width = `${viewport.width * scale}px`;
+      scene.style.height = `${viewport.height * scale}px`;
+      scene.style.transform = `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / scale})`;
+    } else {
+      scene.style.width = "";
+      scene.style.height = "";
+      scene.style.transform = "";
+    }
+    layoutKb();
+    view();
+  }
+  addEventListener("resize", fitSceneToViewport);
+  viewport?.addEventListener("resize", fitSceneToViewport);
+  viewport?.addEventListener("scroll", fitSceneToViewport);
+  fitSceneToViewport();
   render();
 
   function currentWord() {
@@ -577,6 +608,16 @@
   let userTaps = [];
   let wantsToHelp = false;
   let helped = false;
+  // The keyboard responds to pointer down; touch defaults must not pan or zoom the browser.
+  for (const event of ["touchmove", "touchend"]) {
+    kb.addEventListener(event, (ev) => ev.preventDefault(), { passive: false });
+  }
+  kb.addEventListener("touchstart", (ev) => {
+    if (ev.touches.length > 1) ev.preventDefault();
+  }, { passive: false });
+  addEventListener("wheel", (ev) => {
+    if (ev.ctrlKey) ev.preventDefault();
+  }, { passive: false });
   kb.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     initAudio();
