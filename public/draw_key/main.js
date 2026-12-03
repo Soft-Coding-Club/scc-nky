@@ -1,5 +1,6 @@
 const canvas = document.querySelector('#drawing');
 const context = canvas.getContext('2d');
+const intro = document.querySelector('#intro');
 
 // Use physical key positions so the path follows the keyboard, even in Korean input mode.
 const keyPositions = new Map();
@@ -169,7 +170,7 @@ function showWholeDrawing() {
 }
 
 window.addEventListener('keydown', (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (intro.open || event.altKey || event.ctrlKey || event.metaKey) return;
 
   if (event.code === 'Space' || event.code === 'Enter') {
     event.preventDefault();
@@ -245,3 +246,5 @@ window.addEventListener('resize', () => {
 });
 
 resize();
+intro.addEventListener('close', () => canvas.focus());
+intro.showModal();

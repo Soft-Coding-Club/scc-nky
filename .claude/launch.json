@@ -21,6 +21,18 @@
         "public"
       ],
       "port": 3100
+    },
+    {
+      "name": "static-public-alt",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "3101",
+        "--directory",
+        "public"
+      ],
+      "port": 3101
     }
   ]
 }

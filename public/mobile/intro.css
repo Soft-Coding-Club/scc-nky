@@ -75,3 +75,32 @@
   outline-color: #fff;
   outline-offset: -4px;
 }
+
+.work-intro.work-handoff {
+  width: min(360px, calc(100% - 36px));
+  padding: 24px;
+  border-radius: 0;
+  text-align: center;
+}
+
+.work-intro.work-handoff h2 {
+  margin: 0 0 10px;
+}
+
+.work-intro.work-handoff p {
+  margin: 0;
+}
+
+.work-handoff img:not([hidden]) {
+  display: block;
+  width: min(224px, 100%);
+  height: auto;
+  margin: 14px auto;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.work-intro.work-handoff .work-qr-address {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}

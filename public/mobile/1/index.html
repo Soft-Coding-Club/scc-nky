@@ -257,6 +257,8 @@
     .nginx-clip.buzz { animation: none; }
   }
 </style>
+<link rel="stylesheet" href="/mobile/galaxy.css">
+<script src="/mobile/galaxy.js" defer></script>
 </head>
 <body class="work-intro-bar">
 
@@ -817,7 +819,7 @@
     el.innerHTML = `
       <div class="platter" role="button" tabindex="0" aria-label="${esc(`${app.name}, ${item.title}, ${item.body}`)}">
         ${leadHtml(item, app)}
-        <div class="n-text">
+        <div class="n-text" data-app-label="${esc(app.name)}">
           <div class="n-head"><span class="n-title">${esc(item.title)}</span><span class="n-time">지금</span></div>
           <p class="n-body">${item.summary ? SUMMARY_GLYPH : ""}${esc(item.body)}</p>
         </div>
