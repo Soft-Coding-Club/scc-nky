@@ -26,10 +26,24 @@
         position: relative;
         z-index: 1;
       }
+
+      #fullscreen-notice:not([hidden]) {
+        position: fixed;
+        top: 50%;
+        inset-inline: 0;
+        transform: translateY(-50%);
+        margin: 0;
+        padding: 1.5rem;
+        color: #171717;
+        font: 1rem/1.6 system-ui, sans-serif;
+        text-align: center;
+        pointer-events: none;
+      }
     </style>
   </head>
   <body>
     <button id="launch" aria-label="Open RGB popups"></button>
+    <p id="fullscreen-notice" role="status" lang="ko" hidden>전체화면에서는 RGB 팝업을 열 수 없습니다.<br />전체화면을 해제한 뒤 이 페이지를 새로고침해 주세요.</p>
     <script>
       const popupConfigs = [
         { path: 'r', name: 'rgb-red', color: '#ff0000', rgb: [255, 0, 0], left: 130, top: 130 },
@@ -37,7 +51,21 @@
         { path: 'b', name: 'rgb-blue', color: '#0000ff', rgb: [0, 0, 255], left: 650, top: 310 },
       ];
       const livePopups = new Map();
+      const fullscreenNotice = document.querySelector('#fullscreen-notice');
 
+      const isFullscreen = () => {
+        if (document.fullscreenElement || document.webkitFullscreenElement ||
+            window.matchMedia('(display-mode: fullscreen)').matches) return true;
+
+        // Browser and macOS window fullscreen can fill the display without a fullscreen element.
+        const { width, height, availWidth, availHeight } = window.screen;
+        const fillsDisplay = (windowWidth, windowHeight) =>
+          Math.abs(windowWidth - width) <= 1 && Math.abs(windowHeight - height) <= 1;
+
+        return fillsDisplay(window.innerWidth, window.innerHeight) ||
+          ((availWidth < width || availHeight < height) &&
+            fillsDisplay(window.outerWidth, window.outerHeight));
+      };
 
       const contentBounds = (popup) => {
         const sideFrame = Math.max(0, (popup.outerWidth - popup.innerWidth) / 2);
@@ -96,6 +124,10 @@
       });
 
       const launchPopups = () => {
+        const fullscreen = isFullscreen();
+        fullscreenNotice.hidden = !fullscreen;
+        if (fullscreen) return;
+
         popupConfigs.forEach(({ path, name, color, rgb, left, top }) => {
           const features = `popup=yes,width=430,height=360,left=${left},top=${top},resizable=yes,location=no,toolbar=no,menubar=no,status=no,scrollbars=no`;
           const popup = window.open(`/rgb-popups/${path}`, name, features);
